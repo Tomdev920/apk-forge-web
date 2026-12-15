@@ -1177,6 +1177,10 @@ function logBodyText(txt){
 }
 function classifyLog(txt){
   const body = logBodyText(txt);
+  const cm = body.match(/CASE_MISMATCH_UNRESOLVED: ([^ ]+)/);
+  if(cm) return {known:true, ar:'المشروع ناقص ملف أو فيه اسم ملف مختلف عن الاستيراد: ' + cm[1]};
+  const cm2 = body.match(/Error when reading '([^']+)': No such file or directory/);
+  if(cm2) return {known:true, ar:'المشروع بيستورد ملف ' + cm2[1] + ' ومش موجود بنفس الحروف. راجع اسم الملف أو الاستيراد في المشروع.'};
   const keys = Object.keys(KNOWN_ERRORS);
   for(const k of keys){
     if(KNOWN_ERRORS[k].re.test(body)) return {known:true, ar:KNOWN_ERRORS[k].ar};
