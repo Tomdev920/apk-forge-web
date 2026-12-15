@@ -137,6 +137,7 @@ body{
 .label{display:block;font-size:14px;line-height:22px;font-weight:600;margin-block-end:var(--space-2)}
 .help{margin:0 0 var(--space-3);font-size:13px;line-height:22px;color:var(--color-text-secondary)}
 .field-error{margin:var(--space-2) 0 0;font-size:13px;line-height:22px;color:var(--color-error);display:flex;gap:var(--space-2);align-items:flex-start}
+.field-hint{margin:var(--space-2) 0 0;font-size:13px;line-height:22px;color:var(--color-warning);background:var(--color-warning-bg);border-radius:10px;padding:10px 12px}
 .tiny{font-size:12px;line-height:20px;font-weight:500;color:var(--color-text-muted)}
 
 /* ---------- dropzone ---------- */
@@ -627,6 +628,7 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
         <label class="label" for="wvUrl">اللينك</label>
         <p class="help">التطبيق هيفتح اللينك ده على طول. محتاج إنترنت وقت الاستخدام.</p>
         <input id="wvUrl" class="text-input" type="url" dir="ltr" inputmode="url" placeholder="https://example.com" spellcheck="false" autocomplete="off">
+        <p class="field-hint" id="wvUrlHint" role="status" hidden></p>
         <p class="field-error" id="wvUrlError" role="alert" hidden></p>
       </div>
 
@@ -1965,6 +1967,35 @@ function wvNormalizeUrl(raw){
     return u.href;
   }catch(e){ return ''; }
 }
+/* Soft, non-blocking check for a link that answers with "page not found".
+   Only github.io hosts: a live page there sends access-control-allow-origin, while
+   GitHub's own 404 page does not, so a 404 arrives either as a readable status (same
+   origin) or as a failed fetch (other subdomain). Every other host is left alone. */
+let wvUrlSeq = 0;
+function wvUrlHint(text){
+  const el = $('wvUrlHint');
+  if(!el) return;
+  el.textContent = text || '';
+  el.hidden = !text;
+}
+async function wvCheckUrl(raw){
+  const u = wvNormalizeUrl(raw);
+  if(!u){ wvUrlHint(''); return; }
+  let host = '';
+  try{ host = new URL(u).hostname.toLowerCase(); }catch(e){ wvUrlHint(''); return; }
+  if(!/(^|\.)github\.io$/.test(host)){ wvUrlHint(''); return; }
+  const seq = ++wvUrlSeq;
+  let text = '';
+  try{
+    const r = await fetch(u, { method: 'GET', cache: 'no-store', mode: 'cors', redirect: 'follow' });
+    if(r.status === 404 || r.status === 410){
+      text = 'اللينك ده بيرجّع صفحة غير موجودة (' + r.status + '). لو العنوان جذر github.io، لازم تحط اسم المستودع في اللينك: https://' + host + '/اسم-المستودع/';
+    }
+  }catch(e){
+    text = 'مقدرتش أتأكد إن اللينك ده شغال. افتحه في تاب تاني الأول، وبعدها ابني التطبيق.';
+  }
+  if(seq === wvUrlSeq) wvUrlHint(text);
+}
 function wvSetShape(shape){
   if(shape !== wvShape){
     wvFileRevision++;
@@ -1989,6 +2020,7 @@ function wvSetShape(shape){
   if(shape !== 'url') $('wvInput').setAttribute('accept', shape === 'html' ? '.html,.htm,text/html' : '.zip,application/zip,application/x-zip-compressed');
   wvError('wvFileError', '');
   wvError('wvUrlError', '');
+  wvUrlHint('');
   if(shape === 'url'){
     const guess = wvNormalizeUrl($('wvUrl').value);
     if(guess && !$('wvName').value.trim()) $('wvName').value = new URL(guess).hostname.replace(/^www\./, '');
@@ -2425,13 +2457,22 @@ $('wvIconClear').addEventListener('click', () => {
   wvCheckIcon(null);
   $('wvIconPick').focus();
 });
-$('wvUrl').addEventListener('input', () => { wvError('wvUrlError', ''); wvReadiness(); });
+let wvUrlHintTimer = null;
+$('wvUrl').addEventListener('input', () => {
+  wvError('wvUrlError', '');
+  wvUrlHint('');
+  clearTimeout(wvUrlHintTimer);
+  wvUrlHintTimer = setTimeout(() => wvCheckUrl($('wvUrl').value), 700);
+  wvReadiness();
+});
 $('wvUrl').addEventListener('blur', () => {
   const u = wvNormalizeUrl($('wvUrl').value);
   if(u){
     $('wvUrl').value = u;
     if(!$('wvName').value.trim()) $('wvName').value = new URL(u).hostname.replace(/^www\./, '');
   }
+  clearTimeout(wvUrlHintTimer);
+  wvCheckUrl(u);
   wvReadiness();
 });
 $('wvSaveToken').addEventListener('click', wvSaveToken);
