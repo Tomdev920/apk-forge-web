@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>APK Builder — أداة بناء خاصة</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23A85B38%27 stroke-width=%271.75%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z%27/%3E%3Cpath d=%27m3.3 7 8.7 5 8.7-5%27/%3E%3Cpath d=%27M12 22V12%27/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -1316,19 +1319,15 @@ function renderSteps(b){
     return '<li class="step ' + s + '"><span class="ic">' + ic + '</span><span>' + label + '</span></li>';
   }).join('') + '</ul>';
 }
-/* ---------- أيقونة التاب حسب حالة البناء ---------- */
-const FAV_LINK = document.querySelector('link[rel=icon]');
-const FAV_BASE = FAV_LINK ? FAV_LINK.getAttribute('href').replace('%3C/svg%3E', '').replace('%3Csvg', '%3Csvg width=%2724%27 height=%2724%27') : '';
-const FAV_BADGE_RUNNING = '%3Ccircle cx=%2719.5%27 cy=%2719.5%27 r=%274.6%27 fill=%27%23C98A2B%27/%3E%3Ccircle cx=%2719.5%27 cy=%2719.5%27 r=%271.6%27 fill=%27%23FFFCF6%27/%3E';
-const FAV_BADGE_SUCCESS = '%3Ccircle cx=%2719.5%27 cy=%2719.5%27 r=%274.6%27 fill=%27%235F7350%27/%3E%3Cpath d=%27M16.9 19.6l1.9 1.9 3.2-3.7%27 stroke=%27%23FFFCF6%27 stroke-width=%271.6%27 fill=%27none%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E';
-const FAV_BADGE_FAILED = '%3Ccircle cx=%2719.5%27 cy=%2719.5%27 r=%274.6%27 fill=%27%239E3D34%27/%3E%3Cpath d=%27M17.3 17.3l4.4 4.4M21.7 17.3l-4.4 4.4%27 stroke=%27%23FFFCF6%27 stroke-width=%271.6%27 fill=%27none%27 stroke-linecap=%27round%27/%3E';
+/* ---------- أيقونة التاب حسب الحالة ---------- */
 const FAV_TITLE = document.title;
 let favSuccessAcked = true;
 let favFailedAcked = true;
 let favLastId = null;
 let favLastConclusion = null;
+let favCurrent = null;
 function favNote(){
-  const newest = builds && builds[0];
+  const newest = (typeof builds !== 'undefined' && builds[0]) ? builds[0] : null;
   if(!newest) return;
   if(newest.id !== favLastId){ favLastId = newest.id; favLastConclusion = newest.conclusion; return; }
   if(newest.conclusion !== favLastConclusion){
@@ -1337,33 +1336,76 @@ function favNote(){
     if(newest.conclusion === 'failure' || newest.conclusion === 'timed_out') favFailedAcked = false;
   }
 }
+function favCanvas(size, state){
+  const c = document.createElement('canvas');
+  c.width = size; c.height = size;
+  const x = c.getContext('2d');
+  if(!x) return null;
+  const S = size;
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  x.strokeStyle = '#A85B38'; x.lineWidth = Math.max(1.4, S * 0.075);
+  const top = [S * 0.5, S * 0.10], rt = [S * 0.90, S * 0.28], rb = [S * 0.90, S * 0.72];
+  const bot = [S * 0.5, S * 0.90], lb = [S * 0.10, S * 0.72], lt = [S * 0.10, S * 0.28];
+  const mid = [S * 0.5, S * 0.50];
+  x.beginPath();
+  x.moveTo(top[0], top[1]);
+  [rt, rb, bot, lb, lt, top].forEach(function(p){ x.lineTo(p[0], p[1]); });
+  x.stroke();
+  x.beginPath();
+  x.moveTo(mid[0], mid[1]); x.lineTo(bot[0], bot[1]);
+  x.moveTo(mid[0], mid[1]); x.lineTo(lt[0], lt[1]);
+  x.moveTo(mid[0], mid[1]); x.lineTo(rt[0], rt[1]);
+  x.stroke();
+  if(state && state !== 'idle'){
+    const r = S * 0.20, cx = S * 0.78, cy = S * 0.78;
+    x.fillStyle = state === 'running' ? '#C98A2B' : state === 'success' ? '#5F7350' : '#9E3D34';
+    x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+    x.strokeStyle = '#FFFCF6'; x.lineWidth = Math.max(1.5, S * 0.07);
+    if(state === 'success'){
+      x.beginPath();
+      x.moveTo(cx - r * 0.45, cy + r * 0.05);
+      x.lineTo(cx - r * 0.1, cy + r * 0.45);
+      x.lineTo(cx + r * 0.5, cy - r * 0.4);
+      x.stroke();
+    } else if(state === 'failed'){
+      x.beginPath();
+      x.moveTo(cx - r * 0.45, cy - r * 0.45); x.lineTo(cx + r * 0.45, cy + r * 0.45);
+      x.moveTo(cx + r * 0.45, cy - r * 0.45); x.lineTo(cx - r * 0.45, cy + r * 0.45);
+      x.stroke();
+    } else {
+      x.fillStyle = '#FFFCF6';
+      x.beginPath(); x.arc(cx, cy, r * 0.34, 0, Math.PI * 2); x.fill();
+    }
+  }
+  return c.toDataURL('image/png');
+}
 function favState(){
-  if(builds.some(function(b){ return !isFinal(b); })) return 'running';
-  const newest = builds && builds[0];
-  if(newest && (newest.conclusion === 'failure' || newest.conclusion === 'timed_out') && !favFailedAcked) return 'failed';
-  if(newest && newest.conclusion === 'success' && !favSuccessAcked) return 'success';
+  if(typeof favForce !== 'undefined' && favForce) return favForce;
+  const flutterRunning = (typeof builds !== 'undefined') && builds.some(function(b){ return !isFinal(b); });
+  const webRunning = (typeof wvBuilds !== 'undefined') && wvBuilds.some(function(b){ return b.status !== 'completed'; });
+  if(flutterRunning || webRunning) return 'running';
+  const newest = (typeof builds !== 'undefined' && builds[0]) ? builds[0] : (typeof wvBuilds !== 'undefined' && wvBuilds[0] ? wvBuilds[0] : null);
+  if(!newest) return 'idle';
+  if((newest.conclusion === 'failure' || newest.conclusion === 'timed_out') && !favFailedAcked) return 'failed';
+  if(newest.conclusion === 'success' && !favSuccessAcked) return 'success';
   return 'idle';
 }
-let favCurrent = null;
+function favSetLink(rel, href, attrs){
+  let el = null;
+  const links = document.querySelectorAll('link[rel="' + rel + '"]');
+  links.forEach(function(l){ if(!el) el = l; });
+  if(!el){ el = document.createElement('link'); el.setAttribute('rel', rel); document.head.appendChild(el); }
+  if(attrs) Object.keys(attrs).forEach(function(k){ el.setAttribute(k, attrs[k]); });
+  if(el.getAttribute('href') !== href) el.setAttribute('href', href);
+}
 function favApply(){
-  if(!FAV_BASE) return;
   const state = favState();
   if(state === favCurrent) return;
   favCurrent = state;
-  const badge = state === 'running' ? FAV_BADGE_RUNNING : state === 'success' ? FAV_BADGE_SUCCESS : state === 'failed' ? FAV_BADGE_FAILED : '';
-  const href = FAV_BASE + badge + '%3C/svg%3E';
-  const old = document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]');
-  old.forEach(function(link){ link.parentNode && link.parentNode.removeChild(link); });
-  const icon = document.createElement('link');
-  icon.setAttribute('rel', 'icon');
-  icon.setAttribute('type', 'image/svg+xml');
-  icon.setAttribute('sizes', 'any');
-  icon.setAttribute('href', href);
-  document.head.appendChild(icon);
-  const shortcut = document.createElement('link');
-  shortcut.setAttribute('rel', 'shortcut icon');
-  shortcut.setAttribute('href', href);
-  document.head.appendChild(shortcut);
+  const big = favCanvas(64, state);
+  const small = favCanvas(32, state);
+  if(small) favSetLink('icon', small, {type: 'image/png', sizes: '32x32'});
+  if(big) favSetLink('shortcut icon', big, {sizes: '64x64'});
   const prefix = state === 'running' ? '● ' : state === 'success' ? '✓ ' : state === 'failed' ? '✗ ' : '';
   const want = prefix + FAV_TITLE;
   if(document.title !== want) document.title = want;
