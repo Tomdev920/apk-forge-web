@@ -177,7 +177,7 @@ async function api(path, opts){
   }, opts.headers || {});
   if(opts.body) headers['Content-Type'] = 'application/json';
   const res = await fetch('https://api.github.com' + path, {
-    method: opts.method || 'GET', headers, body: opts.body, redirect:'follow'
+    method: opts.method || 'GET', headers, body: opts.body, redirect:'follow', cache:'no-store'
   });
   if(!res.ok){
     let detail = '';
@@ -238,11 +238,17 @@ async function saveToken(){
 }
 
 /* ---------- file ---------- */
+function fmtSize(bytes){
+  if(bytes < 1024) return bytes + ' B';
+  if(bytes < 1048576) return (bytes/1024).toFixed(0) + ' KB';
+  return (bytes/1048576).toFixed(1) + ' MB';
+}
+
 function setFile(f){
   if(!f) return;
   if(!/\.zip$/i.test(f.name)){ showMsg('الملف لازم يكون .zip', 'err'); return; }
   file = f;
-  $('fname').textContent = f.name + ' — ' + (f.size/1048576).toFixed(1) + ' MB';
+  $('fname').textContent = f.name + ' — ' + fmtSize(f.size);
   clearMsg();
   renderTokenState();
 }
@@ -270,7 +276,7 @@ async function dispatch(buildId){
 }
 
 async function findRun(buildId){
-  const r = await api('/repos/' + owner + '/' + repo + '/actions/runs?per_page=30');
+  const r = await api('/repos/' + owner + '/' + repo + '/actions/runs?per_page=30&t=' + Date.now());
   const j = await r.json();
   const runs = j.workflow_runs || [];
   return runs.find(w => (w.display_title || '').trim() === 'build-' + buildId) || null;
@@ -291,7 +297,7 @@ function offerDownload(blob, zipName){
   a.href = url;
   a.download = base + '.apk';
   $('dl').style.display = 'block';
-  $('dlSize').textContent = (blob.size/1048576).toFixed(1) + ' MB';
+  $('dlSize').textContent = fmtSize(blob.size);
 }
 
 async function poll(buildId){
