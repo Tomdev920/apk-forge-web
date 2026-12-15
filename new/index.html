@@ -578,7 +578,7 @@ function token(){ return localStorage.getItem(LS.token) || ''; }
 async function api(path, opts){
   opts = opts || {};
   const headers = Object.assign({
-    'Authorization': 'Bearer ' + token(),
+    'Authorization': 'Bearer ' + (opts.token || token()),
     'Accept': opts.accept || 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28'
   }, opts.headers || {});
@@ -814,7 +814,7 @@ async function saveToken(){
   btn.disabled = true; btn.textContent = 'جارٍ التحقق من التوكن…';
   $('tokenInput').disabled = true;
   try{
-    const res = await api('/user');
+    const res = await api('/user', {token: v});
     const u = await res.json();
     localStorage.setItem(LS.token, v);
     if(u && u.login && u.login.toLowerCase() !== owner.toLowerCase()){
