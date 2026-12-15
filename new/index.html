@@ -77,6 +77,8 @@ body{
 .stepper li.is-done .dot{background:var(--color-success-bg);color:var(--color-success)}
 .stepper .line{width:40px;height:1px;background:var(--color-border);flex:none}
 @media(max-width:639px){
+  .stepper{gap:var(--space-2) var(--space-4)}
+  .stepper .line{display:none}
   .hero{padding-block-start:var(--space-8)}
   .hero h1{font-size:32px;line-height:44px}
   .lede{font-size:16px;line-height:28px}
@@ -181,6 +183,7 @@ body{
 .token-field input{flex:1;border:none;background:none;font-family:var(--font-mono);font-size:14px;line-height:24px;
   color:var(--color-text);padding:var(--space-3) var(--space-2);direction:ltr;text-align:left;min-width:0}
 .token-field input:focus{outline:none}
+.token-field input::placeholder{direction:rtl;text-align:right;color:var(--color-text-muted);opacity:1}
 .token-field input:disabled{color:var(--color-disabled-text)}
 .token-actions{display:flex;align-items:center;gap:var(--space-3);margin-block-start:var(--space-3);flex-wrap:wrap}
 .token-saved{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;background:var(--color-success-bg);
