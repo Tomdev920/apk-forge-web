@@ -1090,6 +1090,10 @@ function schedulePoll(delay){
 /* ============ بدء البناء ============ */
 async function startBuild(){
   if(startingBuild) return;
+  if(builds.some(b => !isFinal(b))){
+    showToast('فيه عملية بناء شغالة بالفعل. استنى لما تخلص وبعدين ابدأ الجديدة.', 'error');
+    return;
+  }
   if(!file){ showToast('اختر ملف ZIP أولًا.', 'error'); $('dropzone').focus(); return; }
   if(!token()){ showToast('احفظ GitHub Token أولًا.', 'error'); $('tokenInput').focus(); return; }
   startingBuild = true;
