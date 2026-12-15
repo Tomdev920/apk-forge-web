@@ -361,6 +361,10 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
 .bi-error-raw{margin-block-start:var(--space-2);padding:10px var(--space-3);border:1px solid var(--color-border);border-radius:var(--radius-sm);
   background:var(--color-error-bg);font-family:var(--font-mono);font-size:12px;line-height:18px;direction:ltr;text-align:left;
   white-space:pre-wrap;word-break:break-word;color:var(--color-text)}
+.upload-progress{margin-block-start:var(--space-3)}
+.upload-bar{height:8px;border-radius:999px;background:var(--color-surface-sunken);overflow:hidden}
+.upload-fill{height:100%;width:0;border-radius:999px;background:var(--color-accent);transition:width 180ms linear}
+.upload-text{margin:6px 0 0;font-size:12px;line-height:20px;color:var(--color-text-secondary)}
 
 </style>
 </head>
@@ -481,6 +485,10 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 3 14 9-14 9V3z"/></svg>
         <span id="btnBuildText">ابدأ البناء</span>
       </button>
+      <div class="upload-progress" id="uploadProgress" hidden>
+        <div class="upload-bar" id="uploadBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="تقدم رفع ملف المشروع"><div class="upload-fill" id="uploadFill"></div></div>
+        <p class="upload-text" id="uploadText" aria-live="polite"></p>
+      </div>
       <p class="queue-line" id="queueLine" hidden></p>
 
       <details class="advanced">
@@ -1375,10 +1383,70 @@ function toBase64(buf){
   for(let i = 0; i < bytes.length; i += CH) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
   return btoa(bin);
 }
+function uploadBody(path, body, onProgress){
+  return new Promise(function(resolve, reject){
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', 'https://api.github.com' + path, true);
+    xhr.setRequestHeader('Authorization', 'Bearer ' + token());
+    xhr.setRequestHeader('Accept', 'application/vnd.github+json');
+    xhr.setRequestHeader('X-GitHub-Api-Version', '2022-11-28');
+    xhr.setRequestHeader('Content-Type', 'application/json');
+    if(xhr.upload){
+      xhr.upload.onprogress = function(e){ if(e.lengthComputable && onProgress) onProgress(e.loaded, e.total); };
+    }
+    xhr.onload = function(){
+      if(xhr.status >= 200 && xhr.status < 300){ resolve(xhr.responseText); return; }
+      let detail = '';
+      try{ detail = (JSON.parse(xhr.responseText) || {}).message || ''; }catch(e){}
+      const err = new Error(detail || ('HTTP ' + xhr.status));
+      err.status = xhr.status; err.detail = detail;
+      err.kind = xhr.status === 401 ? 'auth'
+        : xhr.status === 403 ? (/rate limit/i.test(detail) ? 'rate' : 'forbidden')
+        : xhr.status === 404 ? 'missing' : 'other';
+      reject(err);
+    };
+    xhr.onerror = function(){ const err = new Error('network'); err.kind = 'network'; reject(err); };
+    xhr.ontimeout = xhr.onerror;
+    xhr.send(body);
+  });
+}
+function uploadUiStart(fileBytes){
+  const box = $('uploadProgress');
+  if(!box) return;
+  box.hidden = false;
+  $('uploadFill').style.width = '0%';
+  $('uploadBar').setAttribute('aria-valuenow', '0');
+  $('uploadText').textContent = 'جارٍ رفع المشروع… ٠٪ — ٠ من ' + fmtSize(fileBytes);
+}
+function uploadUiUpdate(loaded, total, fileBytes){
+  const box = $('uploadProgress');
+  if(!box || box.hidden) return;
+  const pct = total ? Math.max(0, Math.min(100, Math.round((loaded / total) * 100))) : 0;
+  const sent = total ? Math.min(fileBytes, Math.round((loaded / total) * fileBytes)) : 0;
+  $('uploadFill').style.width = pct + '%';
+  $('uploadBar').setAttribute('aria-valuenow', String(pct));
+  $('uploadText').textContent = 'جارٍ رفع المشروع… ' + ar(pct) + '٪ — ' + fmtSize(sent) + ' من ' + fmtSize(fileBytes);
+}
+function uploadUiEnd(){
+  const box = $('uploadProgress');
+  if(!box) return;
+  box.hidden = true;
+  $('uploadFill').style.width = '0%';
+  $('uploadBar').setAttribute('aria-valuenow', '0');
+  $('uploadText').textContent = '';
+}
 async function putZip(buildId){
   const path = '/repos/' + owner + '/' + repo + '/contents/upload/' + buildId + '.zip';
-  const content = toBase64(await file.arrayBuffer());
-  await api(path, {method: 'PUT', body: JSON.stringify({message: 'upload ' + buildId, content, branch: DIST_REF})});
+  const buf = await file.arrayBuffer();
+  const fileBytes = file.size || buf.byteLength;
+  const content = toBase64(buf);
+  const body = JSON.stringify({message: 'upload ' + buildId, content: content, branch: DIST_REF});
+  uploadUiStart(fileBytes);
+  try{
+    await uploadBody(path, body, function(loaded, total){ uploadUiUpdate(loaded, total, fileBytes); });
+  }finally{
+    uploadUiEnd();
+  }
 }
 async function dispatch(buildId){
   await api('/repos/' + owner + '/' + repo + '/actions/workflows/' + WORKFLOW + '/dispatches', {
