@@ -579,7 +579,9 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
           <label class="perm"><input type="checkbox" value="location" id="wvPermLocation"><span>الموقع</span></label>
           <label class="perm"><input type="checkbox" value="files" id="wvPermFiles"><span>الملفات</span></label>
           <label class="perm"><input type="checkbox" value="notif" id="wvPermNotif"><span>إشعارات محلية</span></label>
+          <label class="perm"><input type="checkbox" id="wvNativeFeel" checked aria-describedby="wvNativeFeelHint"><span>إحساس تطبيق أندرويد</span></label>
         </div>
+        <p class="tiny" id="wvNativeFeelHint">يقفل الزووم ويشيل وميض اللمس وقايمة الضغط المطوّل خارج حقول الكتابة. شيل العلامة لو الصفحة محتاجة الزووم.</p>
         <p class="tiny" id="wvPermHint">لو اخترت لينك، الصلاحيات متاحة على نفس نطاق اللينك عبر HTTPS فقط. الملفات: اختيار من جهازك. الإشعارات المحلية تحتاج كود في الصفحة ومش إشعارات Push. <a href="https://github.com/Tomdev920/apk-forge" target="_blank" rel="noopener noreferrer">طريقة إضافة الإشعارات</a></p>
         <p class="tiny">الـAPK للتثبيت المباشر. كل بناء بيتثبت كتطبيق منفصل، مش تحديث للنسخة القديمة.</p>
       </div>
@@ -1442,7 +1444,7 @@ let wvPollTimer = null;
 let wvStarting = false;
 
 function wvPerms(){
-  return Array.from(document.querySelectorAll('.perm-grid input[type="checkbox"]'))
+  return Array.from(document.querySelectorAll('.perm-grid input[type="checkbox"][value]'))
     .filter(c => c.checked).map(c => c.value);
 }
 function wvError(id, msg){
@@ -1786,7 +1788,7 @@ async function wvStart(){
   const target = wvTarget({});
   const inputs = {build_id:id, mode: kind === 'url' ? 'url' : 'local',
     target_url: kind === 'url' ? wvNormalizeUrl($('wvUrl').value) : '',
-    app_name:name, perms:wvPerms().join(',')};
+    app_name:name, perms:wvPerms().concat($('wvNativeFeel').checked ? [] : ['web-feel']).join(',')};
   const b = {
     id, target, n: wvSeq + 1, name, mode: kind === 'url' ? 'url' : 'local',
     fileKind: kind === 'url' ? null : kind,
