@@ -1310,6 +1310,48 @@ function renderSteps(b){
     return '<li class="step ' + s + '"><span class="ic">' + ic + '</span><span>' + label + '</span></li>';
   }).join('') + '</ul>';
 }
+/* ---------- أيقونة التاب حسب حالة البناء ---------- */
+const FAV_LINK = document.querySelector('link[rel=icon]');
+const FAV_BASE = FAV_LINK ? FAV_LINK.getAttribute('href').replace('%3C/svg%3E', '') : '';
+const FAV_BADGE_RUNNING = '%3Ccircle cx=%2719.5%27 cy=%2719.5%27 r=%274.6%27 fill=%27%23C98A2B%27/%3E%3Ccircle cx=%2719.5%27 cy=%2719.5%27 r=%271.6%27 fill=%27%23FFFCF6%27/%3E';
+const FAV_BADGE_SUCCESS = '%3Ccircle cx=%2719.5%27 cy=%2719.5%27 r=%274.6%27 fill=%27%235F7350%27/%3E%3Cpath d=%27M16.9 19.6l1.9 1.9 3.2-3.7%27 stroke=%27%23FFFCF6%27 stroke-width=%271.6%27 fill=%27none%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E';
+const FAV_BADGE_FAILED = '%3Ccircle cx=%2719.5%27 cy=%2719.5%27 r=%274.6%27 fill=%27%239E3D34%27/%3E%3Cpath d=%27M17.3 17.3l4.4 4.4M21.7 17.3l-4.4 4.4%27 stroke=%27%23FFFCF6%27 stroke-width=%271.6%27 fill=%27none%27 stroke-linecap=%27round%27/%3E';
+const FAV_TITLE = document.title;
+let favSuccessAcked = true;
+let favFailedAcked = true;
+let favLastId = null;
+let favLastConclusion = null;
+function favNote(){
+  const newest = builds && builds[0];
+  if(!newest) return;
+  if(newest.id !== favLastId){ favLastId = newest.id; favLastConclusion = newest.conclusion; return; }
+  if(newest.conclusion !== favLastConclusion){
+    favLastConclusion = newest.conclusion;
+    if(newest.conclusion === 'success') favSuccessAcked = false;
+    if(newest.conclusion === 'failure' || newest.conclusion === 'timed_out') favFailedAcked = false;
+  }
+}
+function favState(){
+  if(builds.some(function(b){ return !isFinal(b); })) return 'running';
+  const newest = builds && builds[0];
+  if(newest && (newest.conclusion === 'failure' || newest.conclusion === 'timed_out') && !favFailedAcked) return 'failed';
+  if(newest && newest.conclusion === 'success' && !favSuccessAcked) return 'success';
+  return 'idle';
+}
+function favApply(){
+  if(!FAV_BASE) return;
+  const state = favState();
+  const badge = state === 'running' ? FAV_BADGE_RUNNING : state === 'success' ? FAV_BADGE_SUCCESS : state === 'failed' ? FAV_BADGE_FAILED : '';
+  const href = FAV_BASE + badge + '%3C/svg%3E';
+  if(FAV_LINK && FAV_LINK.getAttribute('href') !== href) FAV_LINK.setAttribute('href', href);
+  const prefix = state === 'running' ? '● ' : state === 'success' ? '✓ ' : state === 'failed' ? '✗ ' : '';
+  const want = prefix + FAV_TITLE;
+  if(document.title !== want) document.title = want;
+}
+document.addEventListener('visibilitychange', function(){
+  if(!document.hidden){ favSuccessAcked = true; favFailedAcked = true; favApply(); }
+});
+
 function renderItem(b){
   const badge = badgeFor(b);
   const dur = b.durationSeconds != null ? b.durationSeconds : (b.startedAt ? (Date.now() - b.startedAt)/1000 : null);
@@ -1356,6 +1398,8 @@ function renderList(){
   const visible = showAll ? builds : builds.slice(0, MAX_VISIBLE);
   list.innerHTML = visible.map(renderItem).join('');
   renderQueueLine();
+  favNote();
+  favApply();
   list.querySelectorAll('details.log-block').forEach(function(det){
     det.addEventListener('toggle', function(){ if(det.open && det.getAttribute('data-loaded') !== '1') loadLogInto(det); });
     if(det.open && det.getAttribute('data-loaded') !== '1') loadLogInto(det);
@@ -1555,6 +1599,9 @@ async function startBuild(){
   startingBuild = true;
   $('btnBuildText').textContent = 'جارٍ بدء البناء…';
   updateReadiness();
+  favSuccessAcked = true;
+  favFailedAcked = true;
+  favApply();
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const b = {
     id, buildNumber: seq + 1, projectName: fileInfo.projectName, fileName: file.name,
@@ -2281,6 +2328,8 @@ function tick(){
   });
   if(lastUpdateAt) $('lastUpdate').textContent = 'آخر تحديث ' + relTime(lastUpdateAt);
   renderQueueLine();
+  favNote();
+  favApply();
   wvRenderQueueLine();
 }
 (function init(){
