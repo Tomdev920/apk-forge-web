@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APK Builder — أداة بناء خاصة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --color-bg:#F7F1E6; --color-bg-soft:#FBF7EE; --color-surface:#FFFCF6;
+  --color-surface-warm:#F1E6D6; --color-surface-sunken:#EDE0CC;
+  --color-border:#E3D5BE; --color-border-strong:#CBB894;
+  --color-text:#2E2620; --color-text-secondary:#6F6257; --color-text-muted:#7D6F61;
+  --color-accent:#A85B38; --color-accent-hover:#8F4527; --color-accent-active:#7C3A21;
+  --color-accent-soft:#F3DDD0; --color-focus:#A85B38;
+  --color-success:#5F7350; --color-success-bg:#E7EBDD;
+  --color-error:#9E3D34; --color-error-bg:#F6E0DA;
+  --color-warning:#8A6428; --color-warning-bg:#F3E7C8;
+  --color-disabled-bg:#E8DDCC; --color-disabled-text:#A79A89;
+  --color-overlay:rgba(46,38,32,.42);
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px;
+  --space-6:24px; --space-8:32px; --space-10:40px; --space-12:48px; --space-16:64px;
+  --space-20:80px; --space-24:96px;
+  --radius-sm:12px; --radius-md:18px; --radius-lg:24px; --radius-xl:32px;
+  --radius-card:28px; --radius-pill:999px;
+  --shadow-sm:0 1px 2px rgba(74,55,40,.05);
+  --shadow-md:0 12px 32px rgba(74,55,40,.08);
+  --shadow-lg:0 24px 64px rgba(74,55,40,.10);
+  --ease:cubic-bezier(.22,1,.36,1);
+  --font-head:"Readex Pro",system-ui,"Segoe UI",Tahoma,Arial,sans-serif;
+  --font-body:"IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,Arial,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--color-bg); color:var(--color-text); font-family:var(--font-body);
+  font-size:16px; line-height:28px; -webkit-font-smoothing:antialiased; overflow-x:hidden;
+}
+.bg-shape{position:fixed;z-index:0;pointer-events:none;opacity:.55}
+.bg-shape.s1{width:620px;height:620px;inset-block-start:-220px;inset-inline-end:-180px;
+  background:var(--color-bg-soft);border-radius:58% 42% 55% 45% / 48% 56% 44% 52%}
+.bg-shape.s2{width:520px;height:520px;inset-block-end:-240px;inset-inline-start:-160px;
+  background:var(--color-surface-warm);opacity:.45;border-radius:46% 54% 40% 60% / 55% 45% 55% 45%}
+.bg-shape.s3{width:300px;height:300px;inset-block-start:38%;inset-inline-start:12%;
+  background:var(--color-bg-soft);opacity:.7;border-radius:50% 50% 42% 58% / 58% 42% 58% 42%}
+.page{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 var(--space-12) var(--space-16)}
+@media(max-width:1023px){.page{padding-inline:var(--space-8)}}
+@media(max-width:639px){.page{padding-inline:var(--space-5)}}
+
+/* ---------- header ---------- */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);
+  min-height:72px;padding-block:var(--space-4)}
+.brand{display:flex;align-items:center;gap:var(--space-3)}
+.brand-mark{width:44px;height:44px;border-radius:14px;background:var(--color-accent-soft);
+  display:grid;place-items:center;color:var(--color-accent-active);flex:none}
+.brand-text{display:flex;flex-direction:column;line-height:1.2}
+.brand-name{font-family:var(--font-head);font-size:18px;font-weight:700;letter-spacing:.2px;direction:ltr}
+.brand-sub{font-size:13px;color:var(--color-text-secondary)}
+.pill{display:inline-flex;align-items:center;gap:var(--space-2);height:32px;padding-inline:var(--space-3);
+  border-radius:var(--radius-pill);background:var(--color-surface-warm);color:var(--color-text-secondary);
+  font-size:13px;font-weight:600;white-space:nowrap}
+
+/* ---------- hero ---------- */
+.hero{padding-block-start:var(--space-12)}
+.hero h1{font-family:var(--font-head);font-size:40px;line-height:52px;font-weight:700;margin:0 0 var(--space-4)}
+.lede{margin:0;max-width:720px;font-size:18px;line-height:32px;color:var(--color-text-secondary)}
+.stepper{list-style:none;display:flex;align-items:center;gap:var(--space-3);margin:var(--space-8) 0 0;padding:0;flex-wrap:wrap}
+.stepper li{display:flex;align-items:center;gap:var(--space-2);font-size:14px;font-weight:600;color:var(--color-text-secondary)}
+.stepper li .dot{width:32px;height:32px;border-radius:50%;background:var(--color-surface-warm);
+  color:var(--color-text-secondary);display:grid;place-items:center;font-size:13px;font-weight:600;flex:none}
+.stepper li.is-current .dot{background:var(--color-accent);color:#FFFCF6}
+.stepper li.is-current{color:var(--color-text)}
+.stepper li.is-done .dot{background:var(--color-success-bg);color:var(--color-success)}
+.stepper .line{width:40px;height:1px;background:var(--color-border);flex:none}
+@media(max-width:639px){
+  .hero{padding-block-start:var(--space-8)}
+  .hero h1{font-size:32px;line-height:44px}
+  .lede{font-size:16px;line-height:28px}
+  .stepper .line{width:16px}
+  .stepper li{font-size:13px}
+}
+
+/* ---------- layout ---------- */
+.grid{display:grid;grid-template-columns:1.05fr .95fr;gap:var(--space-8);margin-block-start:var(--space-10);align-items:start}
+@media(max-width:1023px){.grid{grid-template-columns:1fr;max-width:760px;margin-inline:auto;gap:var(--space-6)}}
+@media(max-width:639px){.grid{gap:var(--space-5);margin-block-start:var(--space-6)}}
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-card);
+  padding:var(--space-6) 28px;box-shadow:var(--shadow-md)}
+@media(max-width:639px){.card{padding:var(--space-5);border-radius:var(--radius-lg)}}
+.build-card{position:sticky;top:var(--space-8)}
+@media(max-width:1023px){.build-card{position:static}}
+.card-head h2{font-family:var(--font-head);font-size:24px;line-height:36px;font-weight:600;margin:0}
+.card-head p{margin:var(--space-1) 0 0;font-size:14px;line-height:24px;color:var(--color-text-secondary)}
+
+/* ---------- fields ---------- */
+.field-block{margin-block-start:var(--space-6)}
+.label{display:block;font-size:14px;line-height:22px;font-weight:600;margin-block-end:var(--space-2)}
+.help{margin:0 0 var(--space-3);font-size:13px;line-height:22px;color:var(--color-text-secondary)}
+.field-error{margin:var(--space-2) 0 0;font-size:13px;line-height:22px;color:var(--color-error);display:flex;gap:var(--space-2);align-items:flex-start}
+.tiny{font-size:12px;line-height:20px;font-weight:500;color:var(--color-text-muted)}
+
+/* ---------- dropzone ---------- */
+.dropzone{position:relative;border:1.5px dashed var(--color-border-strong);border-radius:var(--radius-xl);
+  background:var(--color-bg-soft);min-height:240px;display:grid;place-items:center;padding:var(--space-8) var(--space-4);
+  text-align:center;cursor:pointer;transition:background 160ms var(--ease),border-color 160ms var(--ease),box-shadow 160ms var(--ease),transform 160ms var(--ease)}
+.dropzone:hover{background:#FDFBF4;border-color:var(--color-accent);box-shadow:var(--shadow-sm)}
+.dropzone:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px}
+.dropzone:active{transform:scale(.995)}
+.dropzone.is-over{background:var(--color-accent-soft);border-color:var(--color-accent);border-style:solid}
+.dropzone.is-error{border-color:var(--color-error);background:#FDF3F0}
+.dropzone.is-busy{background:var(--color-disabled-bg);color:var(--color-disabled-text);cursor:progress}
+.dz-icon{width:72px;height:72px;border-radius:50%;background:var(--color-accent-soft);color:var(--color-accent-active);
+  display:grid;place-items:center;margin:0 auto var(--space-4);transition:transform 200ms var(--ease)}
+.dropzone.is-over .dz-icon{transform:scale(1.06)}
+.dz-title{margin:0;font-size:18px;line-height:32px;font-weight:600}
+.dz-sub{margin:var(--space-1) 0 var(--space-4);font-size:14px;line-height:24px;color:var(--color-text-secondary)}
+.dz-note{margin:var(--space-3) 0 0;font-size:12px;line-height:20px;font-weight:500;color:var(--color-text-muted)}
+.dz-file{display:flex;align-items:center;gap:var(--space-4);width:100%;text-align:start;background:var(--color-surface-warm);
+  border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:var(--space-4)}
+.file-icon{width:56px;height:56px;border-radius:50%;background:var(--color-surface);display:grid;place-items:center;
+  color:var(--color-accent-active);flex:none;border:1px solid var(--color-border)}
+.file-meta{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.file-name{font-family:var(--font-mono);font-size:14px;line-height:24px;font-weight:500;direction:ltr;unicode-bidi:isolate;
+  text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.file-sub{font-size:13px;line-height:22px;color:var(--color-text-secondary)}
+.file-actions{display:flex;align-items:center;gap:var(--space-2);flex:none}
+@media(max-width:639px){
+  .dropzone{min-height:210px;padding:var(--space-6) var(--space-3)}
+  .dz-file{flex-wrap:wrap}
+  .file-actions{width:100%;justify-content:space-between}
+}
+
+/* ---------- buttons ---------- */
+.btn{font-family:inherit;font-size:16px;line-height:24px;font-weight:600;border-radius:var(--radius-pill);
+  border:1px solid transparent;padding:0 var(--space-6);min-height:48px;display:inline-flex;align-items:center;
+  justify-content:center;gap:var(--space-2);cursor:pointer;transition:background 160ms var(--ease),color 160ms var(--ease),
+  border-color 160ms var(--ease),box-shadow 160ms var(--ease),transform 160ms var(--ease);background:none;color:var(--color-text)}
+.btn:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px}
+.btn-primary{background:var(--color-accent);color:#FFFCF6;box-shadow:var(--shadow-sm)}
+.btn-primary:hover:not(:disabled){background:var(--color-accent-hover)}
+.btn-primary:active:not(:disabled){background:var(--color-accent-active);transform:scale(.99)}
+.btn-primary:disabled{background:var(--color-disabled-bg);color:var(--color-disabled-text);box-shadow:none;cursor:not-allowed}
+.btn-secondary{background:var(--color-surface);border-color:var(--color-border-strong);color:var(--color-text)}
+.btn-secondary:hover:not(:disabled){background:var(--color-surface-warm);border-color:var(--color-accent)}
+.btn-secondary:active:not(:disabled){background:var(--color-accent-soft)}
+.btn-secondary:disabled{background:var(--color-disabled-bg);color:var(--color-disabled-text);cursor:not-allowed}
+.btn-sm{font-size:14px;line-height:22px;min-height:40px;padding-inline:var(--space-4)}
+.btn-build{width:100%;min-height:60px;margin-block-start:var(--space-4);font-size:16px}
+.btn-link{font-family:inherit;font-size:14px;line-height:22px;font-weight:600;color:var(--color-accent-active);
+  background:none;border:none;padding:var(--space-2) var(--space-2);border-radius:var(--radius-sm);cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.btn-link:hover{background:var(--color-surface-warm);text-decoration:underline;text-underline-offset:3px}
+.btn-link:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+.btn-link:active{background:var(--color-accent-soft)}
+.btn-link:disabled{color:var(--color-disabled-text);cursor:not-allowed;background:none;text-decoration:none}
+.btn-link.danger{color:var(--color-text-secondary)}
+.btn-link.danger:hover{color:var(--color-error);background:var(--color-error-bg)}
+.btn-icon{width:44px;height:44px;border-radius:50%;border:none;background:none;color:var(--color-text-secondary);
+  display:grid;place-items:center;cursor:pointer;transition:background 160ms var(--ease),color 160ms var(--ease)}
+.btn-icon:hover{background:var(--color-surface-warm);color:var(--color-text)}
+.btn-icon:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+.btn-icon:active{background:var(--color-accent-soft)}
+.spinner{width:18px;height:18px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;
+  animation:spin .8s linear infinite;flex:none}
+.spinner.lg{width:22px;height:22px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- token ---------- */
+.token-field{display:flex;align-items:center;gap:var(--space-2);background:var(--color-bg-soft);
+  border:1px solid var(--color-border);border-radius:var(--radius-md);padding-inline:var(--space-2);min-height:56px;
+  transition:border-color 160ms var(--ease),background 160ms var(--ease),box-shadow 160ms var(--ease)}
+.token-field:hover{border-color:var(--color-border-strong)}
+.token-field:focus-within{border-color:var(--color-accent);background:var(--color-surface);box-shadow:0 0 0 3px rgba(168,91,56,.12)}
+.token-field.is-error{border-color:var(--color-error)}
+.token-field input{flex:1;border:none;background:none;font-family:var(--font-mono);font-size:14px;line-height:24px;
+  color:var(--color-text);padding:var(--space-3) var(--space-2);direction:ltr;text-align:left;min-width:0}
+.token-field input:focus{outline:none}
+.token-field input:disabled{color:var(--color-disabled-text)}
+.token-actions{display:flex;align-items:center;gap:var(--space-3);margin-block-start:var(--space-3);flex-wrap:wrap}
+.token-saved{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;background:var(--color-success-bg);
+  border:1px solid #D6DEC6;border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);font-size:14px;
+  line-height:22px;font-weight:600;color:var(--color-success)}
+.token-saved .spacer{flex:1}
+.token-saved .btn-link{color:var(--color-text-secondary);font-weight:600}
+.token-saved .btn-link:hover{color:var(--color-text)}
+.advanced{margin-block-start:var(--space-6);border-block-start:1px solid var(--color-border);padding-block-start:var(--space-4)}
+.advanced summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--color-text-muted);list-style:none;display:flex;align-items:center;gap:6px}
+.advanced summary::-webkit-details-marker{display:none}
+.advanced summary:focus-visible{outline:3px solid var(--color-focus);outline-offset:3px;border-radius:var(--radius-sm)}
+.adv-row{display:grid;grid-template-columns:auto 1fr;gap:var(--space-2) var(--space-3);align-items:center;margin-block-start:var(--space-3)}
+.adv-row label{font-size:13px;color:var(--color-text-secondary)}
+.adv-row input{font-family:var(--font-mono);font-size:13px;padding:var(--space-2) var(--space-3);border-radius:var(--radius-sm);
+  border:1px solid var(--color-border);background:var(--color-bg-soft);color:var(--color-text);direction:ltr;text-align:left}
+.adv-row input:focus-visible{outline:3px solid var(--color-focus);outline-offset:1px}
+
+/* ---------- readiness ---------- */
+.readiness{display:flex;gap:var(--space-5);flex-wrap:wrap;margin-block-start:var(--space-6);padding-block-start:var(--space-4);
+  border-block-start:1px solid var(--color-border)}
+.ready-item{display:inline-flex;align-items:center;gap:var(--space-2);font-size:14px;font-weight:600;color:var(--color-text-secondary)}
+.ready-item svg{color:var(--color-border-strong)}
+.ready-item.is-ok{color:var(--color-text)}
+.ready-item.is-ok svg{color:var(--color-success)}
+
+/* ---------- build list ---------- */
+.list-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap}
+.list-tools{display:flex;align-items:center;gap:var(--space-3)}
+.build-list{list-style:none;margin:var(--space-5) 0 0;padding:0;display:flex;flex-direction:column;gap:var(--space-4)}
+.build-item{background:var(--color-bg-soft);border:1px solid var(--color-border);border-radius:var(--radius-lg);
+  padding:var(--space-5);transition:border-color 160ms var(--ease),box-shadow 160ms var(--ease)}
+.build-item:hover{border-color:var(--color-border-strong);box-shadow:var(--shadow-sm)}
+.build-item.is-new{animation:slideIn 240ms var(--ease)}
+@keyframes slideIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.bi-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap}
+.bi-title{font-family:var(--font-head);font-size:17px;line-height:26px;font-weight:600;margin:0;word-break:break-word}
+.badge{display:inline-flex;align-items:center;gap:6px;height:32px;padding-inline:var(--space-3);border-radius:var(--radius-pill);
+  font-size:13px;line-height:20px;font-weight:600;white-space:nowrap;flex:none}
+.badge svg{flex:none}
+.badge.queued{background:var(--color-warning-bg);color:var(--color-warning)}
+.badge.running{background:var(--color-accent-soft);color:var(--color-accent-active)}
+.badge.success{background:var(--color-success-bg);color:var(--color-success)}
+.badge.failure,.badge.timed_out{background:var(--color-error-bg);color:var(--color-error)}
+.badge.cancelled{background:var(--color-surface-warm);color:var(--color-text-secondary)}
+.badge.neutral{background:var(--color-surface-warm);color:var(--color-text-secondary)}
+.bi-meta{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-4);margin-block-start:var(--space-2);
+  font-size:13px;line-height:22px;color:var(--color-text-secondary)}
+.bi-meta span{display:inline-flex;align-items:center;gap:4px}
+.bi-meta .dot-sep{color:var(--color-border-strong)}
+.progress{height:8px;border-radius:var(--radius-pill);background:var(--color-surface-sunken);overflow:hidden;margin-block-start:var(--space-4)}
+.progress .bar{height:100%;border-radius:var(--radius-pill);background:var(--color-accent);width:0;transition:width 240ms var(--ease)}
+.progress.is-running .bar{width:38%;animation:indet 1.6s var(--ease) infinite}
+.progress.is-running{background:var(--color-accent-soft)}
+.progress.is-failed .bar{background:var(--color-error);width:100%;opacity:.45}
+.progress.is-done .bar{width:100%}
+@keyframes indet{0%{transform:translateX(120%)}100%{transform:translateX(-260%)}}
+.steps{list-style:none;margin:var(--space-4) 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:var(--space-2) var(--space-4)}
+.step{display:flex;align-items:center;gap:var(--space-2);font-size:13px;line-height:22px;color:var(--color-text-secondary)}
+.step .ic{width:18px;height:18px;flex:none;display:grid;place-items:center;color:var(--color-border-strong)}
+.step.done{color:var(--color-text)}
+.step.done .ic{color:var(--color-success)}
+.step.active{color:var(--color-text);font-weight:600}
+.step.active .ic{color:var(--color-accent)}
+.step.fail .ic{color:var(--color-error)}
+.step.fail{color:var(--color-error)}
+.bi-error{margin:var(--space-3) 0 0;font-size:13px;line-height:22px;color:var(--color-error);background:var(--color-error-bg);
+  border-radius:var(--radius-sm);padding:var(--space-2) var(--space-3)}
+.bi-actions{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap;margin-block-start:var(--space-4)}
+.btn-download{min-height:52px;min-width:180px;padding-inline:var(--space-6)}
+@media(max-width:639px){.btn-download{width:100%}}
+.link-ext{font-size:14px;font-weight:600;color:var(--color-accent-active);display:inline-flex;align-items:center;gap:6px;
+  text-decoration:none;padding:var(--space-2);border-radius:var(--radius-sm);min-height:44px}
+.link-ext:hover{background:var(--color-surface-warm);text-decoration:underline;text-underline-offset:3px}
+.link-ext:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+
+/* ---------- empty / loading / error ---------- */
+.empty-state{text-align:center;padding:var(--space-10) var(--space-4)}
+.empty-state .orb{width:64px;height:64px;border-radius:50%;background:var(--color-surface-warm);color:var(--color-accent);
+  display:grid;place-items:center;margin:0 auto var(--space-4)}
+.empty-state h3{font-family:var(--font-head);font-size:18px;line-height:28px;font-weight:600;margin:0 0 var(--space-2)}
+.empty-state p{margin:0;font-size:14px;line-height:24px;color:var(--color-text-secondary)}
+.skeleton{background:var(--color-surface-sunken);border-radius:var(--radius-lg);height:132px;margin-block-start:var(--space-4);
+  animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
+.notice{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;margin-block-start:var(--space-4);
+  background:var(--color-warning-bg);color:var(--color-warning);border-radius:var(--radius-md);
+  padding:var(--space-3) var(--space-4);font-size:13px;line-height:22px;font-weight:600}
+.error-state{text-align:center;padding:var(--space-8) var(--space-4)}
+.error-state h3{font-family:var(--font-head);font-size:18px;margin:0 0 var(--space-2)}
+.error-state p{margin:0 0 var(--space-4);font-size:14px;color:var(--color-text-secondary)}
+
+/* ---------- toast + modal ---------- */
+.toast-wrap{position:fixed;inset-block-end:var(--space-6);inset-inline:0;display:flex;justify-content:center;
+  padding-inline:var(--space-4);z-index:60;pointer-events:none}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:var(--space-3);background:var(--color-surface);
+  border:1px solid var(--color-border);border-radius:var(--radius-md);box-shadow:var(--shadow-lg);
+  padding:var(--space-3) var(--space-4);max-width:520px;font-size:14px;line-height:22px;animation:toastIn 240ms var(--ease)}
+@keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.toast .t-ic{flex:none;display:grid;place-items:center}
+.toast.success .t-ic{color:var(--color-success)}
+.toast.error .t-ic{color:var(--color-error)}
+.toast.info .t-ic{color:var(--color-accent)}
+.toast .t-body{flex:1}
+.toast button{background:none;border:none;color:var(--color-text-secondary);cursor:pointer;border-radius:var(--radius-sm);
+  width:32px;height:32px;display:grid;place-items:center;font-family:inherit}
+.toast button:hover{background:var(--color-surface-warm);color:var(--color-text)}
+.modal{position:fixed;inset:0;background:var(--color-overlay);display:grid;place-items:center;padding:var(--space-4);z-index:70}
+.modal[hidden]{display:none}
+.modal-card{background:var(--color-surface);border-radius:var(--radius-card);padding:28px;max-width:440px;width:100%;
+  box-shadow:var(--shadow-lg);animation:toastIn 240ms var(--ease)}
+.modal-card h3{font-family:var(--font-head);font-size:20px;line-height:32px;font-weight:600;margin:0 0 var(--space-2)}
+.modal-card p{margin:0 0 var(--space-6);font-size:14px;line-height:24px;color:var(--color-text-secondary)}
+.modal-actions{display:flex;gap:var(--space-3);justify-content:flex-start;flex-wrap:wrap}
+.btn-danger{background:var(--color-error);color:#FFFCF6}
+.btn-danger:hover:not(:disabled){background:#8A342C}
+.btn-danger:disabled{background:var(--color-disabled-bg);color:var(--color-disabled-text)}
+
+footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:var(--color-text-muted);text-align:start}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(prefers-reduced-motion:reduce){
+  *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+  .progress.is-running .bar{width:100%;opacity:.5}
+}
+@media(max-width:639px){
+  .steps{grid-template-columns:1fr}
+  .build-item{padding:var(--space-4)}
+  .bi-head{gap:var(--space-2)}
+  .list-tools{width:100%;justify-content:space-between}
+}
+</style>
+</head>
+<body>
+<div class="bg-shape s1" aria-hidden="true"></div>
+<div class="bg-shape s2" aria-hidden="true"></div>
+<div class="bg-shape s3" aria-hidden="true"></div>
+
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">APK Builder</span>
+        <span class="brand-sub">أداة بناء خاصة</span>
+      </div>
+    </div>
+    <span class="pill">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      للاستخدام الشخصي
+    </span>
+  </header>
+
+  <section class="hero">
+    <h1>حوّل مشروع Flutter إلى ملف APK</h1>
+    <p class="lede">ارفع مشروعك المضغوط، وابدأ البناء على GitHub Actions، ثم تابع الحالة لحظة بلحظة ونزّل ملف APK عند اكتماله.</p>
+    <ol class="stepper" id="stepper" aria-label="خطوات الاستخدام">
+      <li data-step="1" class="is-current"><span class="dot" aria-hidden="true">١</span><span>ارفع المشروع</span></li>
+      <li class="line" aria-hidden="true"></li>
+      <li data-step="2"><span class="dot" aria-hidden="true">٢</span><span>ابدأ البناء</span></li>
+      <li class="line" aria-hidden="true"></li>
+      <li data-step="3"><span class="dot" aria-hidden="true">٣</span><span>نزّل APK</span></li>
+    </ol>
+  </section>
+
+  <div class="grid">
+    <section class="card build-card" aria-labelledby="newBuildTitle">
+      <div class="card-head">
+        <h2 id="newBuildTitle">بناء جديد</h2>
+        <p>اختر ملف المشروع، وتأكد من حفظ التوكن، ثم ابدأ البناء.</p>
+      </div>
+
+      <div class="field-block">
+        <span class="label" id="fileLabel">ملف المشروع</span>
+        <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-labelledby="fileLabel" aria-describedby="fileHint">
+          <div id="dzEmpty">
+            <div class="dz-icon" aria-hidden="true">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+            </div>
+            <p class="dz-title" id="dzTitle">اسحب ملف ZIP هنا</p>
+            <p class="dz-sub">أو اختر الملف من جهازك</p>
+            <button type="button" class="btn btn-secondary" id="btnChoose">اختيار ملف</button>
+            <p class="dz-note" id="fileHint">يدعم ملفات ZIP حتى <span id="maxMb">١٠٠</span> ميغابايت</p>
+          </div>
+          <div class="dz-file" id="dzFile" hidden>
+            <div class="file-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+            </div>
+            <div class="file-meta">
+              <span class="file-name" id="fileName" dir="ltr"></span>
+              <span class="file-sub" id="fileSub"></span>
+            </div>
+            <div class="file-actions">
+              <button type="button" class="btn-link" id="btnReplace">استبدال الملف</button>
+              <button type="button" class="btn-icon" id="btnRemove" aria-label="إزالة الملف">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <p class="field-error" id="fileError" role="alert" hidden></p>
+        <input type="file" id="fileInput" accept=".zip,application/zip,application/x-zip-compressed" hidden>
+      </div>
+
+      <div class="field-block">
+        <label class="label" for="tokenInput">GitHub Token</label>
+        <p class="help" id="tokenHelp">أدخله مرة واحدة، وسيُحفظ على هذا الجهاز للمرات القادمة.</p>
+        <div id="tokenEntry">
+          <div class="token-field" id="tokenField">
+            <input id="tokenInput" type="password" dir="ltr" placeholder="الصق التوكن هنا" autocomplete="off" spellcheck="false" aria-describedby="tokenHelp tokenError">
+            <button type="button" class="btn-icon" id="btnEye" aria-label="إظهار التوكن" aria-pressed="false">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" id="eyeIcon"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="token-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="btnSaveToken">حفظ التوكن</button>
+            <span class="tiny">لا تحفظ التوكن على جهاز يستخدمه أشخاص آخرون.</span>
+          </div>
+        </div>
+        <div class="token-saved" id="tokenSaved" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>التوكن محفوظ على هذا الجهاز</span>
+          <span class="spacer"></span>
+          <button type="button" class="btn-link" id="btnChangeToken">تغيير التوكن</button>
+          <button type="button" class="btn-link danger" id="btnDeleteToken">حذف التوكن</button>
+        </div>
+        <p class="field-error" id="tokenError" role="alert" hidden></p>
+      </div>
+
+      <div class="readiness" id="readiness">
+        <span class="ready-item" id="readyFile">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>
+          <span>الملف</span>
+        </span>
+        <span class="ready-item" id="readyToken">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>
+          <span>التوكن</span>
+        </span>
+      </div>
+
+      <button type="button" class="btn btn-primary btn-build" id="btnBuild" disabled aria-busy="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 3 14 9-14 9V3z"/></svg>
+        <span id="btnBuildText">ابدأ البناء</span>
+      </button>
+
+      <details class="advanced">
+        <summary>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.14.35.4.64.73.83"/></svg>
+          إعدادات متقدمة
+        </summary>
+        <div class="adv-row">
+          <label for="ownerInput">المالك</label>
+          <input id="ownerInput" type="text" spellcheck="false" autocomplete="off">
+          <label for="repoInput">المستودع</label>
+          <input id="repoInput" type="text" spellcheck="false" autocomplete="off">
+        </div>
+      </details>
+    </section>
+
+    <section class="card list-card" aria-labelledby="buildsTitle">
+      <div class="card-head list-head">
+        <div>
+          <h2 id="buildsTitle">عمليات البناء</h2>
+          <p id="buildCount"></p>
+        </div>
+        <div class="list-tools">
+          <span class="tiny" id="lastUpdate"></span>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnRefresh">تحديث</button>
+        </div>
+      </div>
+      <div class="notice" id="listNotice" hidden></div>
+      <div id="listSkeleton" hidden aria-hidden="true">
+        <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+      </div>
+      <p class="sr-only" id="listLoadingText" hidden>جارٍ تحميل عمليات البناء…</p>
+      <div class="empty-state" id="listEmpty" hidden>
+        <div class="orb" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+        </div>
+        <h3>لا توجد عمليات بناء بعد</h3>
+        <p>عندما تبدأ أول عملية بناء، ستظهر حالتها هنا لحظة بلحظة.</p>
+      </div>
+      <div class="error-state" id="listError" hidden>
+        <h3>تعذّر تحميل عمليات البناء</h3>
+        <p>حدثت مشكلة أثناء الاتصال بـ GitHub. عملياتك السابقة لم تُحذف.</p>
+        <button type="button" class="btn btn-secondary" id="btnRetry">إعادة المحاولة</button>
+      </div>
+      <ul class="build-list" id="buildList"></ul>
+      <button type="button" class="btn-link" id="btnMore" hidden style="margin-block-start:var(--space-4)">عرض المزيد</button>
+      <p class="sr-only" id="liveRegion" aria-live="polite"></p>
+    </section>
+  </div>
+
+  <footer>يُحفظ التوكن على هذا الجهاز فقط، ولا يُرسل إلا إلى GitHub عند بدء البناء ومتابعته.</footer>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalText">
+  <div class="modal-card">
+    <h3 id="modalTitle"></h3>
+    <p id="modalText"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-danger" id="modalConfirm"></button>
+      <button type="button" class="btn btn-secondary" id="modalCancel"></button>
+    </div>
+  </div>
+</div>
+<script>
+/* ============ ثوابت ============ */
+const MAX_ZIP_SIZE_MB = 100;
+const DEFAULT_OWNER = 'Tomdev920';
+const DEFAULT_REPO = 'apk-forge';
+const BUILD_REF = 'main';
+const DIST_REF = 'dist';
+const WORKFLOW = 'build.yml';
+const APK_PATH = 'app-release.apk';
+const POLL_MS = 5000;
+const MAX_VISIBLE = 10;
+const LS = {
+  token: 'apkbuilder_token', owner: 'apkbuilder_owner', repo: 'apkbuilder_repo',
+  builds: 'apkbuilder_builds', seq: 'apkbuilder_seq'
+};
+
+const $ = id => document.getElementById(id);
+let owner = localStorage.getItem(LS.owner) || DEFAULT_OWNER;
+let repo = localStorage.getItem(LS.repo) || DEFAULT_REPO;
+let file = null;
+let fileInfo = null;
+let builds = [];
+let seq = 0;
+let showAll = false;
+let pollTimer = null;
+let tickTimer = null;
+let lastUpdateAt = 0;
+let refreshing = false;
+let listFailed = false;
+let startingBuild = false;
+let modalState = null;
+
+/* ============ أدوات مساعدة ============ */
+const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const ar = v => String(v).replace(/[0-9]/g, d => AR_DIGITS[+d]);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function fmtSize(bytes){
+  if(bytes == null || isNaN(bytes)) return '';
+  if(bytes < 1024) return ar(bytes) + ' بايت';
+  if(bytes < 1048576) return ar((bytes/1024).toFixed(0)) + ' كيلوبايت';
+  if(bytes < 1073741824) return ar((bytes/1048576).toFixed(1).replace('.', '٫')) + ' ميغابايت';
+  return ar((bytes/1073741824).toFixed(2).replace('.', '٫')) + ' غيغابايت';
+}
+function fmtDur(sec){
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s/3600), m = Math.floor((s%3600)/60), ss = s%60;
+  const pad = n => String(n).padStart(2,'0');
+  return ar((h ? pad(h)+':' : '') + pad(m) + ':' + pad(ss));
+}
+function relTime(ts){
+  if(!ts) return '';
+  const d = Math.floor((Date.now() - ts)/1000);
+  if(d < 45) return 'الآن';
+  if(d < 90) return 'منذ دقيقة';
+  if(d < 3600) return 'منذ ' + ar(Math.floor(d/60)) + ' دقائق';
+  if(d < 5400) return 'منذ ساعة';
+  if(d < 86400) return 'منذ ' + ar(Math.floor(d/3600)) + ' ساعات';
+  return 'منذ ' + ar(Math.floor(d/86400)) + ' يوم';
+}
+function clockTime(ts){
+  if(!ts) return '';
+  try{
+    return new Intl.DateTimeFormat('ar-EG', {numberingSystem:'arab', hour:'2-digit', minute:'2-digit'}).format(new Date(ts));
+  }catch(e){ return ar(new Date(ts).toTimeString().slice(0,5)); }
+}
+const isFinal = b => b.status === 'completed';
+
+/* ============ GitHub API ============ */
+function token(){ return localStorage.getItem(LS.token) || ''; }
+
+async function api(path, opts){
+  opts = opts || {};
+  const headers = Object.assign({
+    'Authorization': 'Bearer ' + token(),
+    'Accept': opts.accept || 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28'
+  }, opts.headers || {});
+  if(opts.body) headers['Content-Type'] = 'application/json';
+  let res;
+  try{
+    res = await fetch('https://api.github.com' + path, {
+      method: opts.method || 'GET', headers, body: opts.body, redirect: 'follow', cache: 'no-store'
+    });
+  }catch(e){
+    const err = new Error('network'); err.kind = 'network'; throw err;
+  }
+  if(!res.ok){
+    let detail = '';
+    try{ const j = await res.json(); detail = j.message || ''; }catch(e){}
+    const err = new Error(detail || res.statusText);
+    err.status = res.status; err.detail = detail;
+    err.kind = res.status === 401 ? 'auth' : res.status === 403 ? (/rate limit/i.test(detail) ? 'rate' : 'forbidden')
+            : res.status === 404 ? 'missing' : 'other';
+    throw err;
+  }
+  return res;
+}
+
+function errorText(err, ctx){
+  const k = err && err.kind;
+  if(k === 'network') return 'انقطع الاتصال أثناء بدء البناء. تحقق من الإنترنت ثم حاول مرة أخرى.';
+  if(k === 'rate') return 'تم تجاوز حد طلبات GitHub مؤقتًا. انتظر قليلًا ثم حاول مرة أخرى.';
+  if(k === 'auth') return 'التوكن غير صالح أو انتهت صلاحيته. أنشئ توكنًا جديدًا ثم حاول مرة أخرى.';
+  if(k === 'forbidden') return 'لا يملك هذا التوكن الصلاحيات اللازمة لتشغيل البناء. راجع صلاحياته ثم حاول مرة أخرى.';
+  if(k === 'missing') return ctx === 'workflow'
+    ? 'لم نعثر على Workflow البناء في GitHub. تأكد من إعدادات المشروع ثم حاول مرة أخرى.'
+    : 'تعذّر العثور على المستودع أو الملف المطلوب على GitHub. راجع الإعدادات المتقدمة.';
+  return 'تعذّر بدء البناء. لم تُنشأ عملية جديدة، ويمكنك المحاولة مرة أخرى.';
+}
+
+/* ============ فحص ملف ZIP ============ */
+async function inspectZip(f){
+  const buf = new Uint8Array(await f.arrayBuffer());
+  if(buf.length < 22 || buf[0] !== 0x50 || buf[1] !== 0x4b) return {ok:false, reason:'notzip'};
+  let eocd = -1;
+  const floor = Math.max(0, buf.length - 66000);
+  for(let i = buf.length - 22; i >= floor; i--){
+    if(buf[i] === 0x50 && buf[i+1] === 0x4b && buf[i+2] === 0x05 && buf[i+3] === 0x06){ eocd = i; break; }
+  }
+  if(eocd < 0) return {ok:false, reason:'corrupt'};
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const count = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  const entries = [];
+  const dec = new TextDecoder();
+  for(let i = 0; i < count && p + 46 <= buf.length; i++){
+    if(!(buf[p] === 0x50 && buf[p+1] === 0x4b && buf[p+2] === 0x01 && buf[p+3] === 0x02)) break;
+    const method = dv.getUint16(p + 10, true);
+    const csize = dv.getUint32(p + 20, true);
+    const nameLen = dv.getUint16(p + 28, true);
+    const extraLen = dv.getUint16(p + 30, true);
+    const cmtLen = dv.getUint16(p + 32, true);
+    const localOff = dv.getUint32(p + 42, true);
+    const name = dec.decode(buf.subarray(p + 46, p + 46 + nameLen));
+    entries.push({name, method, csize, localOff});
+    p += 46 + nameLen + extraLen + cmtLen;
+  }
+  if(!entries.length) return {ok:false, reason:'corrupt'};
+  const files = entries.filter(e => !e.name.endsWith('/'));
+  const pub = files.find(e => /(^|\/)pubspec\.yaml$/.test(e.name) && e.name.split('/').filter(Boolean).length <= 2);
+  if(!pub) return {ok:false, reason:'notflutter'};
+  let projectName = null;
+  try{ projectName = await readZipEntry(buf, dv, pub); }catch(e){}
+  return {ok:true, projectName};
+}
+async function readZipEntry(buf, dv, e){
+  const p = e.localOff;
+  const nameLen = dv.getUint16(p + 26, true);
+  const extraLen = dv.getUint16(p + 28, true);
+  const start = p + 30 + nameLen + extraLen;
+  const data = buf.subarray(start, start + e.csize);
+  let text;
+  if(e.method === 0) text = new TextDecoder().decode(data);
+  else if(typeof DecompressionStream === 'function'){
+    const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    text = await new Response(stream).text();
+  } else return null;
+  const m = text.match(/^name:\s*([^\s#]+)/m);
+  return m ? m[1].replace(/["']/g, '') : null;
+}
+
+/* ============ رسائل ============ */
+function showToast(text, kind){
+  const wrap = $('toastWrap');
+  wrap.innerHTML = '';
+  const el = document.createElement('div');
+  el.className = 'toast ' + (kind || 'info');
+  const icon = kind === 'success'
+    ? '<path d="M20 6 9 17l-5-5"/>'
+    : kind === 'error'
+      ? '<path d="M12 9v4"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="9"/>'
+      : '<circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/>';
+  el.innerHTML = '<span class="t-ic" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' + icon + '</svg></span>' +
+    '<span class="t-body"></span>' +
+    '<button type="button" aria-label="إغلاق"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>';
+  el.querySelector('.t-body').textContent = text;
+  const close = () => { if(el.parentNode) el.remove(); };
+  el.querySelector('button').addEventListener('click', close);
+  wrap.appendChild(el);
+  if(kind !== 'error') setTimeout(close, 5000);
+}
+
+let lastFocused = null;
+function openModal(cfg){
+  modalState = cfg;
+  lastFocused = document.activeElement;
+  $('modalTitle').textContent = cfg.title;
+  $('modalText').textContent = cfg.text;
+  $('modalConfirm').textContent = cfg.confirmText;
+  $('modalCancel').textContent = cfg.cancelText;
+  $('modal').hidden = false;
+  $('modalCancel').focus();
+}
+function closeModal(){
+  $('modal').hidden = true;
+  modalState = null;
+  if(lastFocused && lastFocused.focus) lastFocused.focus();
+}
+$('modalCancel').addEventListener('click', closeModal);
+$('modalConfirm').addEventListener('click', async () => {
+  if(!modalState) return;
+  const btn = $('modalConfirm');
+  const label = btn.textContent;
+  btn.disabled = true; $('modalCancel').disabled = true;
+  btn.textContent = modalState.busyText || label;
+  try{ await modalState.onConfirm(); }
+  finally{ btn.disabled = false; $('modalCancel').disabled = false; btn.textContent = label; }
+});
+$('modal').addEventListener('click', e => { if(e.target === $('modal')) closeModal(); });
+document.addEventListener('keydown', e => {
+  if($('modal').hidden) return;
+  if(e.key === 'Escape'){ e.preventDefault(); closeModal(); }
+  if(e.key === 'Tab'){
+    const f = [$('modalConfirm'), $('modalCancel')];
+    const i = f.indexOf(document.activeElement);
+    e.preventDefault();
+    f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+  }
+});
+
+/* ============ الملف ============ */
+function setFileError(msg){
+  const el = $('fileError');
+  if(!msg){ el.hidden = true; el.textContent = ''; $('dropzone').classList.remove('is-error'); return; }
+  el.hidden = false;
+  el.textContent = msg;
+  $('dropzone').classList.add('is-error');
+}
+function setDzBusy(on){
+  $('dropzone').classList.toggle('is-busy', !!on);
+  $('dzTitle').textContent = on ? 'جارٍ فحص الملف…' : 'اسحب ملف ZIP هنا';
+  if(on){
+    $('dzEmpty').querySelector('.dz-icon').innerHTML = '<span class="spinner lg"></span>';
+  } else {
+    $('dzEmpty').querySelector('.dz-icon').innerHTML = '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>';
+  }
+}
+function renderFile(){
+  const has = !!file;
+  $('dzEmpty').hidden = has;
+  $('dzFile').hidden = !has;
+  $('dropzone').classList.toggle('has-file', has);
+  if(has){
+    const name = $('fileName');
+    name.textContent = file.name;
+    name.title = file.name;
+    $('fileSub').textContent = fmtSize(file.size) + ' · ملف ZIP جاهز للبناء';
+  }
+}
+async function acceptFile(f){
+  setFileError('');
+  if(!f) return;
+  if(!/\.zip$/i.test(f.name)){ setFileError('هذا الملف ليس بصيغة ZIP. اختر ملف مشروع مضغوطًا بصيغة ZIP.'); return; }
+  if(f.size > MAX_ZIP_SIZE_MB * 1048576){ setFileError('حجم الملف أكبر من الحد المسموح به، وهو ' + ar(MAX_ZIP_SIZE_MB) + ' ميغابايت. اختر ملفًا أصغر.'); return; }
+  setDzBusy(true);
+  try{
+    const info = await inspectZip(f);
+    if(!info.ok){
+      setFileError(info.reason === 'notzip' ? 'هذا الملف ليس بصيغة ZIP. اختر ملف مشروع مضغوطًا بصيغة ZIP.'
+        : info.reason === 'notflutter' ? 'لم نعثر على ملف pubspec.yaml داخل المشروع. تأكد من ضغط مشروع Flutter الصحيح.'
+        : 'تعذّرت قراءة ملف ZIP. تأكد من أن الملف سليم ثم حاول مرة أخرى.');
+      return;
+    }
+    file = f;
+    fileInfo = {name: f.name, size: f.size, projectName: info.projectName || f.name.replace(/\.zip$/i, '')};
+    renderFile();
+    updateReadiness();
+    updateStepper();
+  } finally {
+    setDzBusy(false);
+    $('fileInput').value = '';
+  }
+}
+function clearFile(){
+  file = null; fileInfo = null;
+  setFileError('');
+  renderFile();
+  updateReadiness();
+  updateStepper();
+}
+
+/* ============ التوكن ============ */
+function renderToken(){
+  const has = !!token();
+  $('tokenSaved').hidden = !has;
+  $('tokenEntry').hidden = has;
+  $('tokenInput').value = '';
+  if(!has) $('tokenInput').type = 'password';
+  $('btnEye').setAttribute('aria-pressed', 'false');
+  $('btnEye').setAttribute('aria-label', 'إظهار التوكن');
+  updateReadiness();
+}
+function setTokenError(msg){
+  const el = $('tokenError');
+  if(!msg){ el.hidden = true; el.textContent = ''; $('tokenField').classList.remove('is-error'); $('tokenInput').removeAttribute('aria-invalid'); return; }
+  el.hidden = false; el.textContent = msg;
+  $('tokenField').classList.add('is-error');
+  $('tokenInput').setAttribute('aria-invalid', 'true');
+}
+async function saveToken(){
+  const v = $('tokenInput').value.trim();
+  setTokenError('');
+  if(!v){ setTokenError('أدخل GitHub Token أولًا.'); return; }
+  if(v.length < 20){ setTokenError('يبدو أن التوكن غير مكتمل. انسخه كاملًا ثم حاول مرة أخرى.'); return; }
+  const btn = $('btnSaveToken');
+  const old = btn.textContent;
+  btn.disabled = true; btn.textContent = 'جارٍ التحقق من التوكن…';
+  $('tokenInput').disabled = true;
+  try{
+    const res = await api('/user');
+    const u = await res.json();
+    localStorage.setItem(LS.token, v);
+    if(u && u.login && u.login.toLowerCase() !== owner.toLowerCase()){
+      owner = u.login;
+      localStorage.setItem(LS.owner, owner);
+      $('ownerInput').value = owner;
+    }
+    renderToken();
+    showToast('تم حفظ التوكن على هذا الجهاز.', 'success');
+  }catch(e){
+    setTokenError(e.kind === 'network'
+      ? 'تعذّر الاتصال بـ GitHub للتحقق من التوكن. تحقق من اتصالك ثم حاول مرة أخرى.'
+      : e.kind === 'rate' ? 'تم تجاوز حد طلبات GitHub مؤقتًا. انتظر قليلًا ثم حاول مرة أخرى.'
+      : 'التوكن غير صالح أو انتهت صلاحيته. أنشئ توكنًا جديدًا ثم حاول مرة أخرى.');
+  }finally{
+    btn.disabled = false; btn.textContent = old;
+    $('tokenInput').disabled = false;
+  }
+}
+
+/* ============ الجاهزية والخطوات ============ */
+function updateReadiness(){
+  const okFile = !!file;
+  const okToken = !!token();
+  const tick = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  const ring = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/></svg>';
+  $('readyFile').classList.toggle('is-ok', okFile);
+  $('readyFile').firstElementChild.outerHTML = okFile ? tick : ring;
+  $('readyToken').classList.toggle('is-ok', okToken);
+  $('readyToken').firstElementChild.outerHTML = okToken ? tick : ring;
+  const can = okFile && okToken && !startingBuild;
+  $('btnBuild').disabled = !can;
+  if(startingBuild) $('btnBuild').setAttribute('aria-busy', 'true');
+  else $('btnBuild').removeAttribute('aria-busy');
+}
+function updateStepper(){
+  const active = builds.some(b => !isFinal(b));
+  const anySuccess = builds.some(b => b.conclusion === 'success');
+  const nodes = [$('stepper').querySelector('[data-step="1"]'), $('stepper').querySelector('[data-step="2"]'), $('stepper').querySelector('[data-step="3"]')];
+  nodes.forEach(n => n.classList.remove('is-current', 'is-done'));
+  if(anySuccess){ nodes[0].classList.add('is-done'); nodes[1].classList.add('is-done'); nodes[2].classList.add('is-done'); }
+  else if(active){ nodes[0].classList.add('is-done'); nodes[1].classList.add('is-current'); }
+  else if(builds.length){ nodes[0].classList.add('is-done'); nodes[1].classList.add('is-current'); }
+  else { nodes[0].classList.add('is-current'); }
+}
+
+/* ============ عمليات البناء ============ */
+const STEP_LABELS = ['استلام المشروع', 'تشغيل GitHub Actions', 'بناء تطبيق Flutter', 'تجهيز ملف APK'];
+const ICON = {
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  alert: '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  stop: '<rect width="14" height="14" x="5" y="5" rx="2"/>',
+  circle: '<circle cx="12" cy="12" r="9"/>',
+  dot: '<circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  ext: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>'
+};
+const svg = (p, size) => '<svg width="' + (size||18) + '" height="' + (size||18) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>';
+
+function badgeFor(b){
+  if(b.status === 'queued') return {cls:'queued', text:'في الانتظار', icon:svg(ICON.clock, 16)};
+  if(b.status === 'in_progress') return {cls:'running', text:'جارٍ البناء', icon:'<span class="spinner" aria-hidden="true"></span>'};
+  switch(b.conclusion){
+    case 'success': return {cls:'success', text:'اكتمل بنجاح', icon:svg(ICON.check, 16)};
+    case 'cancelled': return {cls:'cancelled', text:'أُلغي البناء', icon:svg(ICON.stop, 16)};
+    case 'timed_out': return {cls:'timed_out', text:'انتهت المهلة', icon:svg(ICON.clock, 16)};
+    case 'action_required': return {cls:'queued', text:'يحتاج إلى إجراء', icon:svg(ICON.alert, 16)};
+    case 'failure': return {cls:'failure', text:'فشل البناء', icon:svg(ICON.alert, 16)};
+    default: return {cls:'neutral', text:'لم يكتمل', icon:svg(ICON.circle, 16)};
+  }
+}
+function failureText(b){
+  if(b.errorMessage) return b.errorMessage;
+  if(b.conclusion === 'cancelled') return 'أُلغي البناء قبل إنشاء ملف APK.';
+  if(b.conclusion === 'timed_out') return 'انتهت مهلة البناء قبل اكتماله.';
+  if(b.conclusion === 'failure') return 'فشل بناء تطبيق Flutter. راجع سجل البناء لمعرفة الخطأ.';
+  return '';
+}
+function stepState(b, i){
+  if(b.status === 'queued') return i === 0 ? 'active' : 'pending';
+  if(b.status === 'in_progress'){
+    if(b.steps && b.steps[i]) return b.steps[i];
+    return i === 0 ? 'done' : i === 1 ? 'active' : 'pending';
+  }
+  if(b.conclusion === 'success') return 'done';
+  if(b.conclusion === 'cancelled') return i === 0 ? 'done' : 'pending';
+  const st = (b.steps && b.steps[i]) || 'pending';
+  return st === 'active' ? 'fail' : st;
+}
+function renderSteps(b){
+  return '<ul class="steps">' + STEP_LABELS.map((label, i) => {
+    const s = stepState(b, i);
+    const ic = s === 'done' ? svg(ICON.check, 16) : s === 'active' ? '<span class="spinner" aria-hidden="true"></span>'
+      : s === 'fail' ? svg(ICON.alert, 16) : svg(ICON.circle, 16);
+    return '<li class="step ' + s + '"><span class="ic">' + ic + '</span><span>' + label + '</span></li>';
+  }).join('') + '</ul>';
+}
+function renderItem(b){
+  const badge = badgeFor(b);
+  const dur = b.durationSeconds != null ? b.durationSeconds : (b.startedAt ? (Date.now() - b.startedAt)/1000 : null);
+  const meta = [];
+  meta.push('بناء رقم ' + ar(b.buildNumber));
+  if(b.startedAt) meta.push('بدأ ' + relTime(b.startedAt));
+  else if(b.createdAt) meta.push('بدأ ' + relTime(b.createdAt));
+  if(dur != null) meta.push('<span data-dur="' + (b.id) + '">المدة ' + fmtDur(dur) + '</span>');
+  if(b.apkSize) meta.push(fmtSize(b.apkSize));
+  const progCls = b.status === 'in_progress' ? 'is-running' : b.conclusion === 'success' ? 'is-done'
+    : (b.conclusion === 'failure' || b.conclusion === 'timed_out') ? 'is-failed' : '';
+  let actions = '';
+  if(b.conclusion === 'success'){
+    actions += b.expired
+      ? '<button type="button" class="btn btn-secondary btn-download" disabled>انتهت صلاحية التحميل</button>'
+      : '<button type="button" class="btn btn-primary btn-download" data-act="download" data-id="' + b.id + '">' + svg(ICON.download, 20) + '<span>تحميل APK</span></button>';
+  } else if(!isFinal(b)){
+    actions += '<button type="button" class="btn-link" data-act="cancel" data-id="' + b.id + '">' + svg(ICON.stop, 16) + '<span>إلغاء البناء</span></button>';
+  } else {
+    actions += '<button type="button" class="btn btn-secondary" data-act="rebuild" data-id="' + b.id + '">إعادة البناء</button>';
+  }
+  if(b.htmlUrl) actions += '<a class="link-ext" href="' + esc(b.htmlUrl) + '" target="_blank" rel="noopener noreferrer">' + svg(ICON.ext, 16) + '<span>عرض السجل في GitHub</span><span class="sr-only"> (يفتح GitHub في علامة تبويب جديدة)</span></a>';
+  const err = failureText(b);
+  return '<li class="build-item" data-id="' + b.id + '">' +
+    '<div class="bi-head"><h3 class="bi-title">' + esc(b.projectName) + '</h3>' +
+    '<span class="badge ' + badge.cls + '">' + badge.icon + '<span>' + badge.text + '</span></span></div>' +
+    '<div class="bi-meta">' + meta.join('<span class="dot-sep" aria-hidden="true">·</span>') + '</div>' +
+    (b.status === 'in_progress' || b.conclusion === 'success' || b.conclusion === 'failure' || b.conclusion === 'timed_out'
+      ? '<div class="progress ' + progCls + '" role="progressbar" aria-label="تقدم البناء"><div class="bar"></div></div>' : '') +
+    renderSteps(b) +
+    (err ? '<p class="bi-error">' + esc(err) + '</p>' : '') +
+    '<div class="bi-actions">' + actions + '</div></li>';
+}
+function countText(n){
+  if(n === 0) return '';
+  if(n === 1) return 'عملية واحدة';
+  if(n === 2) return 'عمليتان';
+  if(n <= 10) return ar(n) + ' عمليات';
+  return ar(n) + ' عملية';
+}
+function renderList(){
+  const list = $('buildList');
+  const visible = showAll ? builds : builds.slice(0, MAX_VISIBLE);
+  list.innerHTML = visible.map(renderItem).join('');
+  $('buildCount').textContent = countText(builds.length);
+  $('listEmpty').hidden = builds.length > 0 || listFailed;
+  $('listError').hidden = !(listFailed && builds.length === 0);
+  const notice = $('listNotice');
+  if(listFailed && builds.length){ notice.hidden = false; notice.textContent = 'تعذّر تحديث الحالة الآن. نعرض آخر حالة معروفة.'; }
+  else notice.hidden = true;
+  $('btnMore').hidden = builds.length <= MAX_VISIBLE || showAll;
+  $('lastUpdate').textContent = lastUpdateAt ? 'آخر تحديث ' + relTime(lastUpdateAt) : '';
+  updateStepper();
+}
+function saveBuilds(){
+  try{ localStorage.setItem(LS.builds, JSON.stringify(builds.slice(0, 20))); }catch(e){}
+}
+function announce(text){
+  const el = $('liveRegion');
+  el.textContent = '';
+  setTimeout(() => { el.textContent = text; }, 30);
+}
+
+/* ============ أوامر GitHub ============ */
+function toBase64(buf){
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  const CH = 0x8000;
+  for(let i = 0; i < bytes.length; i += CH) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+  return btoa(bin);
+}
+async function putZip(buildId){
+  const path = '/repos/' + owner + '/' + repo + '/contents/project.zip';
+  let sha = null;
+  try{
+    const r = await api(path + '?ref=' + DIST_REF);
+    const j = await r.json();
+    sha = j.sha || null;
+  }catch(e){ if(e.status !== 404) throw e; }
+  const content = toBase64(await file.arrayBuffer());
+  const body = {message: 'upload ' + buildId, content, branch: DIST_REF};
+  if(sha) body.sha = sha;
+  await api(path, {method: 'PUT', body: JSON.stringify(body)});
+}
+async function dispatch(buildId){
+  await api('/repos/' + owner + '/' + repo + '/actions/workflows/' + WORKFLOW + '/dispatches', {
+    method: 'POST',
+    body: JSON.stringify({ref: BUILD_REF, inputs: {build_id: buildId}})
+  });
+}
+async function findRun(buildId){
+  const r = await api('/repos/' + owner + '/' + repo + '/actions/runs?per_page=30&t=' + Date.now());
+  const j = await r.json();
+  return (j.workflow_runs || []).find(w => (w.display_title || '').trim() === 'build-' + buildId) || null;
+}
+async function loadSteps(b){
+  try{
+    const r = await api('/repos/' + owner + '/' + repo + '/actions/runs/' + b.runId + '/jobs');
+    const j = await r.json();
+    const job = (j.jobs || [])[0];
+    if(!job) return;
+    const find = key => (job.steps || []).find(s => (s.name || '').includes(key));
+    const state = s => !s ? 'pending' : s.status === 'completed' ? (s.conclusion === 'success' ? 'done' : 'fail')
+      : s.status === 'in_progress' ? 'active' : 'pending';
+    const fetchStep = find('Fetch uploaded project');
+    const buildStep = find('Build release APK');
+    const pubStep = find('Publish APK to dist branch');
+    b.steps = [
+      state(fetchStep),
+      fetchStep && fetchStep.status === 'completed' ? 'done' : (fetchStep ? 'active' : 'pending'),
+      state(buildStep),
+      state(pubStep)
+    ];
+  }catch(e){}
+}
+function applyRun(b, run){
+  const wasFinal = isFinal(b);
+  b.status = run.status === 'completed' ? 'completed' : run.status === 'in_progress' ? 'in_progress' : 'queued';
+  b.conclusion = run.conclusion || null;
+  b.htmlUrl = run.html_url || b.htmlUrl;
+  if(run.run_started_at) b.startedAt = Date.parse(run.run_started_at);
+  if(b.status === 'completed'){
+    b.completedAt = run.updated_at ? Date.parse(run.updated_at) : Date.now();
+    if(b.startedAt) b.durationSeconds = Math.max(0, Math.round((b.completedAt - b.startedAt)/1000));
+    if(b.conclusion === 'success'){
+      b.errorMessage = null;
+      announce('اكتمل بناء ' + b.projectName + ' بنجاح.');
+    } else {
+      b.errorMessage = failureText(b);
+      announce('فشل بناء ' + b.projectName + '. راجع سجل البناء.');
+    }
+  }
+  return wasFinal !== isFinal(b);
+}
+async function refreshBuilds(manual){
+  if(refreshing) return;
+  const active = builds.filter(b => !isFinal(b));
+  if(!active.length && !manual) return;
+  refreshing = true;
+  const btn = $('btnRefresh');
+  const old = btn.textContent;
+  if(manual){ btn.disabled = true; btn.textContent = 'جارٍ التحديث…'; }
+  try{
+    for(const b of active){
+      if(!b.runId){
+        const run = await findRun(b.id);
+        if(run){ b.runId = run.id; b.htmlUrl = run.html_url; }
+      }
+      if(b.runId){
+        const r = await api('/repos/' + owner + '/' + repo + '/actions/runs/' + b.runId + '?t=' + Date.now());
+        const run = await r.json();
+        applyRun(b, run);
+        if(run.status !== 'completed') await loadSteps(b);
+      }
+    }
+    lastUpdateAt = Date.now();
+    listFailed = false;
+  }catch(e){
+    listFailed = true;
+  }finally{
+    refreshing = false;
+    if(manual){ btn.disabled = false; btn.textContent = old; }
+    saveBuilds();
+    renderList();
+  }
+}
+function schedulePoll(delay){
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(async () => {
+    if(!document.hidden){ await refreshBuilds(); }
+    schedulePoll(POLL_MS);
+  }, delay == null ? POLL_MS : delay);
+}
+
+/* ============ بدء البناء ============ */
+async function startBuild(){
+  if(startingBuild) return;
+  if(!file){ showToast('اختر ملف ZIP أولًا.', 'error'); $('dropzone').focus(); return; }
+  if(!token()){ showToast('احفظ GitHub Token أولًا.', 'error'); $('tokenInput').focus(); return; }
+  startingBuild = true;
+  $('btnBuildText').textContent = 'جارٍ بدء البناء…';
+  updateReadiness();
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const b = {
+    id, buildNumber: seq + 1, projectName: fileInfo.projectName, fileName: file.name,
+    status: 'queued', conclusion: null, createdAt: Date.now(), startedAt: null, completedAt: null,
+    durationSeconds: null, runId: null, steps: ['active', 'pending', 'pending', 'pending'],
+    apkSize: null, htmlUrl: null, errorMessage: null, expired: false
+  };
+  try{
+    await putZip(id);
+    await dispatch(id);
+    seq += 1;
+    localStorage.setItem(LS.seq, String(seq));
+    builds.unshift(b);
+    saveBuilds();
+    renderList();
+    showToast('بدأ البناء بنجاح. يمكنك متابعة حالته من قائمة عمليات البناء.', 'success');
+    const el = document.querySelector('.build-item[data-id="' + id + '"]');
+    if(el){
+      el.classList.add('is-new');
+      if(window.innerWidth < 1024) el.scrollIntoView({block: 'center', behavior: 'smooth'});
+    }
+    schedulePoll(1200);
+  }catch(e){
+    showToast(errorText(e, 'workflow'), 'error');
+  }finally{
+    startingBuild = false;
+    $('btnBuildText').textContent = 'ابدأ البناء';
+    updateReadiness();
+  }
+}
+
+/* ============ إجراءات القائمة ============ */
+async function downloadBuild(b, btn){
+  const old = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>جارٍ تجهيز التحميل…</span>';
+  try{
+    const stRes = await api('/repos/' + owner + '/' + repo + '/contents/status.json?ref=' + DIST_REF + '&t=' + Date.now(), {accept: 'application/vnd.github.raw'});
+    let st = null;
+    try{ st = JSON.parse(await stRes.text()); }catch(e){}
+    if(!st || st.build_id !== b.id){
+      b.expired = true;
+      saveBuilds(); renderList();
+      showToast('انتهت صلاحية ملف APK لهذه العملية. أعد البناء للحصول على ملف جديد.', 'error');
+      return;
+    }
+    const res = await api('/repos/' + owner + '/' + repo + '/contents/' + APK_PATH + '?ref=' + DIST_REF + '&t=' + Date.now(), {accept: 'application/vnd.github.raw'});
+    const blob = await res.blob();
+    if(st && st.bytes) b.apkSize = st.bytes;
+    const name = (b.projectName || 'app').replace(/[^\w\u0600-\u06FF.-]+/g, '-') + '.apk';
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    showToast('بدأ تحميل ملف APK.', 'success');
+    saveBuilds(); renderList();
+  }catch(e){
+    showToast('تعذّر تجهيز رابط التحميل. حاول مرة أخرى بعد لحظات.', 'error');
+  }finally{
+    btn.disabled = false;
+    btn.innerHTML = old;
+  }
+}
+function cancelBuild(b){
+  openModal({
+    title: 'إلغاء عملية البناء؟',
+    text: 'سيتوقف البناء الحالي على GitHub Actions، ولن يتم إنشاء ملف APK لهذه العملية.',
+    confirmText: 'إلغاء البناء', cancelText: 'متابعة البناء', busyText: 'جارٍ الإلغاء…',
+    onConfirm: async () => {
+      if(b.runId){
+        try{
+          await api('/repos/' + owner + '/' + repo + '/actions/runs/' + b.runId + '/cancel', {method: 'POST'});
+          showToast('جارٍ إلغاء البناء…', 'info');
+          await refreshBuilds(true);
+        }catch(e){ showToast('تعذّر إلغاء البناء الآن. حاول مرة أخرى بعد لحظات.', 'error'); }
+      }
+      closeModal();
+    }
+  });
+}
+function rebuildBuild(b){
+  if(!file){
+    showToast('اختر ملف ZIP أولًا.', 'error');
+    $('dropzone').focus();
+    $('dropzone').scrollIntoView({block: 'center', behavior: 'smooth'});
+    return;
+  }
+  startBuild();
+}
+$('buildList').addEventListener('click', e => {
+  const btn = e.target.closest('[data-act]');
+  if(!btn) return;
+  const b = builds.find(x => x.id === btn.getAttribute('data-id'));
+  if(!b) return;
+  const act = btn.getAttribute('data-act');
+  if(act === 'download') downloadBuild(b, btn);
+  else if(act === 'cancel') cancelBuild(b);
+  else if(act === 'rebuild') rebuildBuild(b);
+});
+
+/* ============ ربط الأحداث ============ */
+const dz = $('dropzone');
+dz.addEventListener('click', e => {
+  if(e.target.closest('button')) return;
+  $('fileInput').click();
+});
+dz.addEventListener('keydown', e => {
+  if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); $('fileInput').click(); }
+});
+['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => {
+  e.preventDefault(); dz.classList.add('is-over'); $('dzTitle').textContent = 'أفلت الملف لبدء الاختيار';
+}));
+['dragleave', 'dragend'].forEach(ev => dz.addEventListener(ev, e => {
+  e.preventDefault(); dz.classList.remove('is-over'); $('dzTitle').textContent = 'اسحب ملف ZIP هنا';
+}));
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.classList.remove('is-over');
+  $('dzTitle').textContent = 'اسحب ملف ZIP هنا';
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if(f) acceptFile(f);
+});
+$('btnChoose').addEventListener('click', e => { e.stopPropagation(); $('fileInput').click(); });
+$('btnReplace').addEventListener('click', e => { e.stopPropagation(); $('fileInput').click(); });
+$('btnRemove').addEventListener('click', e => { e.stopPropagation(); clearFile(); });
+$('fileInput').addEventListener('change', e => { if(e.target.files[0]) acceptFile(e.target.files[0]); });
+
+$('btnSaveToken').addEventListener('click', saveToken);
+$('tokenInput').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); saveToken(); } });
+$('btnEye').addEventListener('click', () => {
+  const inp = $('tokenInput');
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  $('btnEye').setAttribute('aria-pressed', show ? 'true' : 'false');
+  $('btnEye').setAttribute('aria-label', show ? 'إخفاء التوكن' : 'إظهار التوكن');
+});
+$('btnChangeToken').addEventListener('click', () => {
+  $('tokenEntry').hidden = false;
+  $('tokenSaved').hidden = true;
+  $('tokenInput').value = '';
+  $('tokenInput').focus();
+});
+$('btnDeleteToken').addEventListener('click', () => {
+  openModal({
+    title: 'حذف التوكن المحفوظ؟',
+    text: 'ستحتاج إلى إدخال GitHub Token مرة أخرى قبل بدء بناء جديد.',
+    confirmText: 'حذف التوكن', cancelText: 'الاحتفاظ به', busyText: 'جارٍ الحذف…',
+    onConfirm: async () => {
+      localStorage.removeItem(LS.token);
+      renderToken();
+      closeModal();
+      showToast('تم حذف التوكن من هذا الجهاز.', 'info');
+    }
+  });
+});
+$('btnBuild').addEventListener('click', startBuild);
+$('btnRefresh').addEventListener('click', () => refreshBuilds(true));
+$('btnRetry').addEventListener('click', () => { listFailed = false; renderList(); refreshBuilds(true); });
+$('btnMore').addEventListener('click', () => { showAll = true; renderList(); });
+$('ownerInput').addEventListener('change', e => {
+  owner = e.target.value.trim() || DEFAULT_OWNER;
+  localStorage.setItem(LS.owner, owner);
+  e.target.value = owner;
+});
+$('repoInput').addEventListener('change', e => {
+  repo = e.target.value.trim() || DEFAULT_REPO;
+  localStorage.setItem(LS.repo, repo);
+  e.target.value = repo;
+});
+document.addEventListener('visibilitychange', () => {
+  if(!document.hidden){ refreshBuilds(); schedulePoll(POLL_MS); }
+});
+
+/* ============ التهيئة ============ */
+function tick(){
+  document.querySelectorAll('[data-dur]').forEach(el => {
+    const b = builds.find(x => x.id === el.getAttribute('data-dur'));
+    if(!b || !b.startedAt) return;
+    const secs = b.durationSeconds != null ? b.durationSeconds : (Date.now() - b.startedAt)/1000;
+    el.textContent = 'المدة ' + fmtDur(secs);
+  });
+  if(lastUpdateAt) $('lastUpdate').textContent = 'آخر تحديث ' + relTime(lastUpdateAt);
+}
+(function init(){
+  $('ownerInput').value = owner;
+  $('repoInput').value = repo;
+  $('maxMb').textContent = ar(MAX_ZIP_SIZE_MB);
+  try{ builds = JSON.parse(localStorage.getItem(LS.builds) || '[]') || []; }catch(e){ builds = []; }
+  builds = builds.filter(b => b && b.id);
+  const storedSeq = +(localStorage.getItem(LS.seq) || 0) || 0;
+  seq = Math.max(storedSeq, builds.reduce((m, b) => Math.max(m, b.buildNumber || 0), 0));
+  renderToken();
+  renderFile();
+  updateReadiness();
+  renderList();
+  if(builds.length){
+    $('listSkeleton').hidden = false;
+    $('listLoadingText').hidden = false;
+    $('buildList').style.visibility = 'hidden';
+    setTimeout(() => {
+      $('listSkeleton').hidden = true;
+      $('listLoadingText').hidden = true;
+      $('buildList').style.visibility = '';
+    }, 500);
+  }
+  refreshBuilds(true);
+  schedulePoll(POLL_MS);
+  setInterval(tick, 1000);
+  if(!token()) $('tokenInput').focus();
+})();
+</script>
+</body>
+</html>
