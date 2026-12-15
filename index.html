@@ -366,6 +366,8 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
 .upload-fill{height:100%;width:0;border-radius:999px;background:var(--color-accent);transition:width 180ms linear}
 .upload-text{margin:6px 0 0;font-size:12px;line-height:20px;color:var(--color-text-secondary)}
 
+.upload-fill.is-indeterminate{width:100%;animation:indetGlow 1.3s ease-in-out infinite}
+@keyframes indetGlow{0%,100%{opacity:.45}50%{opacity:1}}
 </style>
 </head>
 <body>
@@ -651,6 +653,10 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 3 14 9-14 9V3z"/></svg>
         <span id="wvBuildText">ابني الـAPK</span>
       </button>
+      <div class="upload-progress" id="wvUploadProgress" hidden>
+        <div class="upload-bar" id="wvUploadBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="تقدم رفع ملفات التغليف"><div class="upload-fill" id="wvUploadFill"></div></div>
+        <p class="upload-text" id="wvUploadText" aria-live="polite"></p>
+      </div>
       <p class="queue-line" id="wvQueueLine" hidden></p>
     </section>
 
@@ -1458,31 +1464,76 @@ function uploadBody(path, body, onProgress){
     xhr.send(body);
   });
 }
+function progressEls(prefix){
+  return {
+    box: $(prefix + 'Progress'),
+    bar: $(prefix + 'Bar'),
+    fill: $(prefix + 'Fill'),
+    text: $(prefix + 'Text')
+  };
+}
+function progressShow(prefix, label, fileBytes){
+  const el = progressEls(prefix);
+  if(!el.box) return;
+  el.box.hidden = false;
+  el.fill.classList.remove('is-indeterminate');
+  el.fill.style.width = '0%';
+  el.bar.setAttribute('aria-valuenow', '0');
+  el.text.textContent = label + (fileBytes ? '… ٠٪ — ٠ من ' + fmtSize(fileBytes) : '…');
+}
+function progressSet(prefix, label, loaded, total, fileBytes){
+  const el = progressEls(prefix);
+  if(!el.box || el.box.hidden) return;
+  el.fill.classList.remove('is-indeterminate');
+  const pct = total ? Math.max(0, Math.min(100, Math.round((loaded / total) * 100))) : 0;
+  const sent = total && fileBytes ? Math.min(fileBytes, Math.round((loaded / total) * fileBytes)) : 0;
+  el.fill.style.width = pct + '%';
+  el.bar.setAttribute('aria-valuenow', String(pct));
+  el.text.textContent = fileBytes
+    ? label + '… ' + ar(pct) + '٪ — ' + fmtSize(sent) + ' من ' + fmtSize(fileBytes)
+    : label + '… ' + ar(pct) + '٪';
+}
+function progressPhase(prefix, label){
+  const el = progressEls(prefix);
+  if(!el.box) return;
+  el.box.hidden = false;
+  el.fill.classList.add('is-indeterminate');
+  el.fill.style.width = '100%';
+  el.bar.setAttribute('aria-valuenow', '0');
+  el.text.textContent = label + '…';
+}
+function progressHide(prefix){
+  const el = progressEls(prefix);
+  if(!el.box) return;
+  el.box.hidden = true;
+  el.fill.classList.remove('is-indeterminate');
+  el.fill.style.width = '0%';
+  el.bar.setAttribute('aria-valuenow', '0');
+  el.text.textContent = '';
+}
+function readBase64(fileObj){
+  return new Promise(function(resolve, reject){
+    const reader = new FileReader();
+    reader.onload = function(){
+      const result = String(reader.result || '');
+      const comma = result.indexOf(',');
+      resolve(comma >= 0 ? result.slice(comma + 1) : result);
+    };
+    reader.onerror = function(){ reject(reader.error || new Error('read failed')); };
+    reader.readAsDataURL(fileObj);
+  });
+}
+
 function uploadUiStart(fileBytes){
-  const box = $('uploadProgress');
-  if(!box) return;
-  box.hidden = false;
-  $('uploadFill').style.width = '0%';
-  $('uploadBar').setAttribute('aria-valuenow', '0');
-  $('uploadText').textContent = 'جارٍ رفع المشروع… ٠٪ — ٠ من ' + fmtSize(fileBytes);
+  progressShow('upload', 'جارٍ رفع المشروع', fileBytes);
 }
 function uploadUiUpdate(loaded, total, fileBytes){
-  const box = $('uploadProgress');
-  if(!box || box.hidden) return;
-  const pct = total ? Math.max(0, Math.min(100, Math.round((loaded / total) * 100))) : 0;
-  const sent = total ? Math.min(fileBytes, Math.round((loaded / total) * fileBytes)) : 0;
-  $('uploadFill').style.width = pct + '%';
-  $('uploadBar').setAttribute('aria-valuenow', String(pct));
-  $('uploadText').textContent = 'جارٍ رفع المشروع… ' + ar(pct) + '٪ — ' + fmtSize(sent) + ' من ' + fmtSize(fileBytes);
+  progressSet('upload', 'جارٍ رفع المشروع', loaded, total, fileBytes);
 }
 function uploadUiEnd(){
-  const box = $('uploadProgress');
-  if(!box) return;
-  box.hidden = true;
-  $('uploadFill').style.width = '0%';
-  $('uploadBar').setAttribute('aria-valuenow', '0');
-  $('uploadText').textContent = '';
+  progressHide('upload');
 }
+
 async function putZip(buildId){
   const path = '/repos/' + owner + '/' + repo + '/contents/upload/' + buildId + '.zip';
   const buf = await file.arrayBuffer();
@@ -1611,7 +1662,8 @@ async function startBuild(){
   };
   try{
     await putZip(id);
-    await dispatch(id);
+    progressPhase('upload', 'جارٍ تشغيل البناء');
+    try{ await dispatch(id); } finally { progressHide('upload'); }
     seq += 1;
     localStorage.setItem(LS.seq, String(seq));
     builds.unshift(b);
@@ -2025,14 +2077,23 @@ async function wvCheckIcon(file){
 }
 
 /* ---- GitHub calls for the web section ---- */
-async function wvUpload(id, kind, selectedFile, target){
+async function wvUpload(id, kind, selectedFile, target, opts){
   const ext = kind === 'html' ? '.html' : kind === 'png' ? '.png' : '.zip';
-  const content = toBase64(await selectedFile.arrayBuffer());
-  await api(target + '/contents/src/' + id + ext, {
-    method: 'PUT',
-    body: JSON.stringify({ message: 'webview upload ' + id, content, branch: WV_BRANCH })
-  });
+  const label = (opts && opts.label) || 'جارٍ رفع الملف';
+  const fileBytes = selectedFile.size || 0;
+  progressPhase('wvUpload', 'تجهيز الملف');
+  try{
+    const content = await readBase64(selectedFile);
+    progressShow('wvUpload', label, fileBytes);
+    const body = JSON.stringify({message: 'webview upload ' + id, content: content, branch: WV_BRANCH});
+    await uploadBody(target + '/contents/src/' + id + ext, body, function(loaded, total){
+      progressSet('wvUpload', label, loaded, total, fileBytes);
+    });
+  }finally{
+    progressHide('wvUpload');
+  }
 }
+
 async function wvDispatch(inputs, target){
   await api(target + '/actions/workflows/' + WV_WORKFLOW + '/dispatches', {
     method: 'POST', body: JSON.stringify({ref: BUILD_REF, inputs})
@@ -2205,8 +2266,9 @@ async function wvStart(){
   };
   try{
     if(kind !== 'url') await wvUpload(id, kind, selectedFile, target);
-    if(selectedIcon) await wvUpload(id, 'png', selectedIcon, target);
-    await wvDispatch(inputs, target);
+    if(selectedIcon) await wvUpload(id, 'png', selectedIcon, target, {label: 'جارٍ رفع الأيقونة'});
+    progressPhase('wvUpload', 'جارٍ تشغيل البناء');
+    try{ await wvDispatch(inputs, target); } finally { progressHide('wvUpload'); }
     wvSeq += 1;
     localStorage.setItem(LSW.seq, String(wvSeq));
     wvBuilds.unshift(b);
