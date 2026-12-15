@@ -232,7 +232,7 @@ body{
 .badge.neutral{background:var(--color-surface-warm);color:var(--color-text-secondary)}
 .bi-meta{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-4);margin-block-start:var(--space-2);
   font-size:13px;line-height:22px;color:var(--color-text-secondary)}
-.bi-meta span{display:inline-flex;align-items:center;gap:4px}
+.bi-meta span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .bi-meta .dot-sep{color:var(--color-border-strong)}
 .progress{height:8px;border-radius:var(--radius-pill);background:var(--color-surface-sunken);overflow:hidden;margin-block-start:var(--space-4)}
 .progress .bar{height:100%;border-radius:var(--radius-pill);background:var(--color-accent);width:0;transition:width 240ms var(--ease)}
@@ -310,6 +310,8 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
   .progress.is-running .bar{width:100%;opacity:.5}
 }
 @media(max-width:639px){
+  .bi-meta{gap:var(--space-1) var(--space-3)}
+  .bi-meta .dot-sep{display:none}
   .steps{grid-template-columns:1fr}
   .build-item{padding:var(--space-4)}
   .bi-head{gap:var(--space-2)}
@@ -533,10 +535,10 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp
 
 function fmtSize(bytes){
   if(bytes == null || isNaN(bytes)) return '';
-  if(bytes < 1024) return ar(bytes) + ' بايت';
-  if(bytes < 1048576) return ar((bytes/1024).toFixed(0)) + ' كيلوبايت';
-  if(bytes < 1073741824) return ar((bytes/1048576).toFixed(1).replace('.', '٫')) + ' ميغابايت';
-  return ar((bytes/1073741824).toFixed(2).replace('.', '٫')) + ' غيغابايت';
+  if(bytes < 1024) return ar(bytes) + '\u00A0بايت';
+  if(bytes < 1048576) return ar((bytes/1024).toFixed(0)) + '\u00A0كيلوبايت';
+  if(bytes < 1073741824) return ar((bytes/1048576).toFixed(1).replace('.', '٫')) + '\u00A0ميغابايت';
+  return ar((bytes/1073741824).toFixed(2).replace('.', '٫')) + '\u00A0غيغابايت';
 }
 function fmtDur(sec){
   const s = Math.max(0, Math.floor(sec));
@@ -544,15 +546,23 @@ function fmtDur(sec){
   const pad = n => String(n).padStart(2,'0');
   return ar((h ? pad(h)+':' : '') + pad(m) + ':' + pad(ss));
 }
+function arPlural(n, forms){
+  if(n === 1) return forms[0];
+  if(n === 2) return forms[1];
+  if(n >= 3 && n <= 10) return forms[2];
+  return forms[3];
+}
 function relTime(ts){
   if(!ts) return '';
   const d = Math.floor((Date.now() - ts)/1000);
-  if(d < 45) return 'الآن';
-  if(d < 90) return 'منذ دقيقة';
-  if(d < 3600) return 'منذ ' + ar(Math.floor(d/60)) + ' دقائق';
-  if(d < 5400) return 'منذ ساعة';
-  if(d < 86400) return 'منذ ' + ar(Math.floor(d/3600)) + ' ساعات';
-  return 'منذ ' + ar(Math.floor(d/86400)) + ' يوم';
+  if(d < 10) return 'الآن';
+  if(d < 60) return 'منذ ' + arPlural(d, ['ثانية', 'ثانيتين', ar(d) + ' ثوانٍ', ar(d) + ' ثانية']);
+  const m = Math.floor(d/60);
+  if(m < 60) return 'منذ ' + arPlural(m, ['دقيقة', 'دقيقتين', ar(m) + ' دقائق', ar(m) + ' دقيقة']);
+  const hh = Math.floor(m/60);
+  if(hh < 24) return 'منذ ' + arPlural(hh, ['ساعة', 'ساعتين', ar(hh) + ' ساعات', ar(hh) + ' ساعة']);
+  const dd = Math.floor(hh/24);
+  return 'منذ ' + arPlural(dd, ['يوم', 'يومين', ar(dd) + ' أيام', ar(dd) + ' يوم']);
 }
 function clockTime(ts){
   if(!ts) return '';
