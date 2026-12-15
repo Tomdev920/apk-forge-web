@@ -571,6 +571,18 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
       </div>
 
       <div class="field-block">
+        <label class="label" for="wvIcon">أيقونة التطبيق (اختياري)</label>
+        <p class="help" id="wvIconHint">اختار صورة PNG مربّعة، لحد ٢٠٤٨ × ٢٠٤٨ بكسل و٥ ميجا. لو ما اخترتش، التطبيق هيستخدم الأيقونة العادية.</p>
+        <input id="wvIcon" type="file" hidden accept=".png,image/png" aria-describedby="wvIconHint wvIconError">
+        <div class="token-actions">
+          <button type="button" class="btn btn-secondary" id="wvIconPick" aria-describedby="wvIconHint wvIconError">اختيار صورة PNG</button>
+          <span id="wvIconName" class="tiny" dir="auto" aria-live="polite"></span>
+          <button type="button" class="btn-link" id="wvIconClear" hidden>إزالة الأيقونة</button>
+        </div>
+        <p class="field-error" id="wvIconError" role="alert" hidden></p>
+      </div>
+
+      <div class="field-block">
         <span class="label" id="wvPermLabel">صلاحيات التطبيق</span>
         <p class="help" id="wvPermHelp">علّم على اللي صفحتك محتاجاه. الإنترنت شغال دايمًا في كل الأحوال.</p>
         <div class="perm-grid" role="group" aria-labelledby="wvPermLabel">
@@ -1442,6 +1454,10 @@ let wvBuilds = [];
 let wvSeq = 0;
 let wvPollTimer = null;
 let wvStarting = false;
+let wvIconFile = null;
+let wvIconChecking = false;
+let wvIconInvalid = false;
+let wvIconRevision = 0;
 
 function wvPerms(){
   return Array.from(document.querySelectorAll('.perm-grid input[type="checkbox"][value]'))
@@ -1509,7 +1525,10 @@ function wvReadiness(){
   const ready = wvShape === 'url'
     ? !!wvNormalizeUrl($('wvUrl').value)
     : !!wvFile;
-  $('wvBuild').disabled = !(ready && !!token()) || wvStarting;
+  $('wvBuild').disabled = !(ready && !!token()) || wvStarting || wvIconChecking || wvIconInvalid;
+  $('wvIcon').disabled = wvStarting;
+  $('wvIconPick').disabled = wvStarting;
+  $('wvIconClear').disabled = wvStarting;
   if(wvStarting) $('wvBuild').setAttribute('aria-busy', 'true');
   else $('wvBuild').removeAttribute('aria-busy');
   const has = !!token();
@@ -1618,9 +1637,49 @@ async function wvSaveToken(){
   }
 }
 
+async function wvCheckIcon(file){
+  const revision = ++wvIconRevision;
+  wvIconFile = null;
+  wvIconChecking = !!file;
+  wvIconInvalid = false;
+  wvError('wvIconError', '');
+  $('wvIconPick').removeAttribute('aria-invalid');
+  $('wvIconClear').hidden = !file;
+  $('wvIconName').textContent = file ? file.name : '';
+  wvReadiness();
+  if(!file) return;
+  let msg = '';
+  try{
+    if(file.size > 5 * 1048576) msg = 'حجم الأيقونة لازم يكون ٥ ميجا أو أقل.';
+    else {
+      const bytes = new Uint8Array(await file.slice(0,24).arrayBuffer());
+      const signature = [137,80,78,71,13,10,26,10];
+      if(!/\.png$/i.test(file.name) || bytes.length < 24 || !signature.every((b,i) => bytes[i] === b) || String.fromCharCode(...bytes.slice(12,16)) !== 'IHDR') {
+        msg = 'اختار صورة بصيغة PNG.';
+      } else {
+        const header = new DataView(bytes.buffer);
+        const width = header.getUint32(16), height = header.getUint32(20);
+        if(width !== height) msg = 'الأيقونة لازم تكون مربّعة: العرض والطول نفس المقاس.';
+        else if(width < 1 || width > 2048) msg = 'مقاس الأيقونة لازم يكون ٢٠٤٨ × ٢٠٤٨ بكسل أو أقل.';
+        else {
+          const bitmap = await createImageBitmap(file);
+          bitmap.close();
+        }
+      }
+    }
+  } catch(e){ msg = 'ملف PNG مش مقروء. جرّب صورة تانية.'; }
+  if(revision !== wvIconRevision) return;
+  wvIconChecking = false;
+  wvIconInvalid = !!msg;
+  if(msg) $('wvIconPick').setAttribute('aria-invalid', 'true');
+  else wvIconFile = file;
+  wvError('wvIconError', msg);
+  wvReadiness();
+}
+
 /* ---- GitHub calls for the web section ---- */
 async function wvUpload(id, kind, selectedFile, target){
-  const ext = kind === 'html' ? '.html' : '.zip';
+  const ext = kind === 'html' ? '.html' : kind === 'png' ? '.png' : '.zip';
   const content = toBase64(await selectedFile.arrayBuffer());
   await api(target + '/contents/src/' + id + ext, {
     method: 'PUT',
@@ -1768,7 +1827,7 @@ async function wvDownload(b, btn){
   }
 }
 async function wvStart(){
-  if(wvStarting) return;
+  if(wvStarting || wvIconChecking || wvIconInvalid) return;
   if(wvBuilds.some(b => !isFinal(b))){ showToast('استنى لما التغليف الحالي يخلص.', 'info'); return; }
   if(!token()){ showToast('احفظ GitHub Token الأول.', 'error'); $('wvTokenInput').focus(); return; }
   let kind = wvShape;
@@ -1785,6 +1844,7 @@ async function wvStart(){
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const name = $('wvName').value.trim() || (kind === 'url' ? new URL(wvNormalizeUrl($('wvUrl').value)).hostname : 'تطبيقي');
   const selectedFile = wvFile;
+  const selectedIcon = wvIconFile;
   const target = wvTarget({});
   const inputs = {build_id:id, mode: kind === 'url' ? 'url' : 'local',
     target_url: kind === 'url' ? wvNormalizeUrl($('wvUrl').value) : '',
@@ -1797,6 +1857,7 @@ async function wvStart(){
   };
   try{
     if(kind !== 'url') await wvUpload(id, kind, selectedFile, target);
+    if(selectedIcon) await wvUpload(id, 'png', selectedIcon, target);
     await wvDispatch(inputs, target);
     wvSeq += 1;
     localStorage.setItem(LSW.seq, String(wvSeq));
@@ -1860,6 +1921,13 @@ $('wvChoose').addEventListener('click', e => { e.stopPropagation(); $('wvInput')
 $('wvReplace').addEventListener('click', e => { e.stopPropagation(); $('wvInput').click(); });
 $('wvRemove').addEventListener('click', e => { e.stopPropagation(); wvClearFile(); });
 $('wvInput').addEventListener('change', e => { if(e.target.files[0]) wvAcceptFile(e.target.files[0]); });
+$('wvIconPick').addEventListener('click', () => $('wvIcon').click());
+$('wvIcon').addEventListener('change', e => wvCheckIcon(e.target.files[0]));
+$('wvIconClear').addEventListener('click', () => {
+  $('wvIcon').value = '';
+  wvCheckIcon(null);
+  $('wvIconPick').focus();
+});
 $('wvUrl').addEventListener('input', () => { wvError('wvUrlError', ''); wvReadiness(); });
 $('wvUrl').addEventListener('blur', () => {
   const u = wvNormalizeUrl($('wvUrl').value);
