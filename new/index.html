@@ -345,11 +345,11 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
     <h1>حوّل مشروع Flutter إلى ملف APK</h1>
     <p class="lede">ارفع مشروعك المضغوط، وابدأ البناء على GitHub Actions، ثم تابع الحالة لحظة بلحظة ونزّل ملف APK عند اكتماله.</p>
     <ol class="stepper" id="stepper" aria-label="خطوات الاستخدام">
-      <li data-step="1" class="is-current"><span class="dot" aria-hidden="true">١</span><span>ارفع المشروع</span></li>
+      <li data-step="1" class="is-current" data-num="١"><span class="dot" aria-hidden="true">١</span><span>ارفع المشروع</span></li>
       <li class="line" aria-hidden="true"></li>
-      <li data-step="2"><span class="dot" aria-hidden="true">٢</span><span>ابدأ البناء</span></li>
+      <li data-step="2" data-num="٢"><span class="dot" aria-hidden="true">٢</span><span>ابدأ البناء</span></li>
       <li class="line" aria-hidden="true"></li>
-      <li data-step="3"><span class="dot" aria-hidden="true">٣</span><span>نزّل APK</span></li>
+      <li data-step="3" data-num="٣"><span class="dot" aria-hidden="true">٣</span><span>نزّل APK</span></li>
     </ol>
   </section>
 
@@ -530,6 +530,7 @@ let modalState = null;
 
 /* ============ أدوات مساعدة ============ */
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+const CHECK_SVG = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 const ar = v => String(v).replace(/[0-9]/g, d => AR_DIGITS[+d]);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -854,10 +855,9 @@ function updateStepper(){
   const active = builds.some(b => !isFinal(b));
   const anySuccess = builds.some(b => b.conclusion === 'success');
   const nodes = [$('stepper').querySelector('[data-step="1"]'), $('stepper').querySelector('[data-step="2"]'), $('stepper').querySelector('[data-step="3"]')];
-  nodes.forEach(n => n.classList.remove('is-current', 'is-done'));
-  if(anySuccess){ nodes[0].classList.add('is-done'); nodes[1].classList.add('is-done'); nodes[2].classList.add('is-done'); }
-  else if(active){ nodes[0].classList.add('is-done'); nodes[1].classList.add('is-current'); }
-  else if(builds.length){ nodes[0].classList.add('is-done'); nodes[1].classList.add('is-current'); }
+  nodes.forEach(n => { n.classList.remove('is-current', 'is-done'); n.querySelector('.dot').innerHTML = n.getAttribute('data-num'); });
+  if(anySuccess){ nodes.forEach(n => { n.classList.add('is-done'); n.querySelector('.dot').innerHTML = CHECK_SVG; }); }
+  else if(active || builds.length){ nodes[0].classList.add('is-done'); nodes[0].querySelector('.dot').innerHTML = CHECK_SVG; nodes[1].classList.add('is-current'); }
   else { nodes[0].classList.add('is-current'); }
 }
 
@@ -939,7 +939,7 @@ function renderItem(b){
   return '<li class="build-item" data-id="' + b.id + '">' +
     '<div class="bi-head"><h3 class="bi-title">' + esc(b.projectName) + '</h3>' +
     '<span class="badge ' + badge.cls + '">' + badge.icon + '<span>' + badge.text + '</span></span></div>' +
-    '<div class="bi-meta">' + meta.join('<span class="dot-sep" aria-hidden="true">·</span>') + '</div>' +
+    '<div class="bi-meta">' + meta.map(x => '<span>' + x + '</span>').join('') + '</div>' +
     (b.status === 'in_progress' || b.conclusion === 'success' || b.conclusion === 'failure' || b.conclusion === 'timed_out'
       ? '<div class="progress ' + progCls + '" role="progressbar" aria-label="تقدم البناء"><div class="bar"></div></div>' : '') +
     renderSteps(b) +
