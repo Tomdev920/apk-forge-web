@@ -1318,7 +1318,7 @@ function renderSteps(b){
 }
 /* ---------- أيقونة التاب حسب حالة البناء ---------- */
 const FAV_LINK = document.querySelector('link[rel=icon]');
-const FAV_BASE = FAV_LINK ? FAV_LINK.getAttribute('href').replace('%3C/svg%3E', '') : '';
+const FAV_BASE = FAV_LINK ? FAV_LINK.getAttribute('href').replace('%3C/svg%3E', '').replace('%3Csvg', '%3Csvg width=%2724%27 height=%2724%27') : '';
 const FAV_BADGE_RUNNING = '%3Ccircle cx=%2719.5%27 cy=%2719.5%27 r=%274.6%27 fill=%27%23C98A2B%27/%3E%3Ccircle cx=%2719.5%27 cy=%2719.5%27 r=%271.6%27 fill=%27%23FFFCF6%27/%3E';
 const FAV_BADGE_SUCCESS = '%3Ccircle cx=%2719.5%27 cy=%2719.5%27 r=%274.6%27 fill=%27%235F7350%27/%3E%3Cpath d=%27M16.9 19.6l1.9 1.9 3.2-3.7%27 stroke=%27%23FFFCF6%27 stroke-width=%271.6%27 fill=%27none%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27/%3E';
 const FAV_BADGE_FAILED = '%3Ccircle cx=%2719.5%27 cy=%2719.5%27 r=%274.6%27 fill=%27%239E3D34%27/%3E%3Cpath d=%27M17.3 17.3l4.4 4.4M21.7 17.3l-4.4 4.4%27 stroke=%27%23FFFCF6%27 stroke-width=%271.6%27 fill=%27none%27 stroke-linecap=%27round%27/%3E';
@@ -1344,16 +1344,31 @@ function favState(){
   if(newest && newest.conclusion === 'success' && !favSuccessAcked) return 'success';
   return 'idle';
 }
+let favCurrent = null;
 function favApply(){
   if(!FAV_BASE) return;
   const state = favState();
+  if(state === favCurrent) return;
+  favCurrent = state;
   const badge = state === 'running' ? FAV_BADGE_RUNNING : state === 'success' ? FAV_BADGE_SUCCESS : state === 'failed' ? FAV_BADGE_FAILED : '';
   const href = FAV_BASE + badge + '%3C/svg%3E';
-  if(FAV_LINK && FAV_LINK.getAttribute('href') !== href) FAV_LINK.setAttribute('href', href);
+  const old = document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]');
+  old.forEach(function(link){ link.parentNode && link.parentNode.removeChild(link); });
+  const icon = document.createElement('link');
+  icon.setAttribute('rel', 'icon');
+  icon.setAttribute('type', 'image/svg+xml');
+  icon.setAttribute('sizes', 'any');
+  icon.setAttribute('href', href);
+  document.head.appendChild(icon);
+  const shortcut = document.createElement('link');
+  shortcut.setAttribute('rel', 'shortcut icon');
+  shortcut.setAttribute('href', href);
+  document.head.appendChild(shortcut);
   const prefix = state === 'running' ? '● ' : state === 'success' ? '✓ ' : state === 'failed' ? '✗ ' : '';
   const want = prefix + FAV_TITLE;
   if(document.title !== want) document.title = want;
 }
+
 document.addEventListener('visibilitychange', function(){
   if(!document.hidden){ favSuccessAcked = true; favFailedAcked = true; favApply(); }
 });
