@@ -317,6 +317,29 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
   .bi-head{gap:var(--space-2)}
   .list-tools{width:100%;justify-content:space-between}
 }
+/* ---------- web wrapper ---------- */
+.mode-switch{display:inline-flex;gap:4px;padding:4px;background:var(--color-surface-warm);
+  border-radius:var(--radius-pill);margin-block-start:var(--space-8)}
+.mode-switch button{border:0;background:transparent;color:var(--color-text-secondary);cursor:pointer;
+  font-family:var(--font-body);font-size:14px;font-weight:600;padding:9px 22px;border-radius:var(--radius-pill)}
+.mode-switch button[aria-selected="true"]{background:var(--color-surface);color:var(--color-text);box-shadow:var(--shadow-sm)}
+.mode-switch button:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+@media(max-width:639px){.mode-switch{width:100%}.mode-switch button{flex:1;padding-inline:12px;font-size:13px}}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--color-border);background:var(--color-bg-soft);color:var(--color-text-secondary);
+  cursor:pointer;font-family:var(--font-body);font-size:14px;font-weight:600;padding:10px 18px;border-radius:var(--radius-pill)}
+.chip.is-on{background:var(--color-accent-soft);border-color:var(--color-accent);color:var(--color-accent-active)}
+.chip:focus-visible{outline:3px solid var(--color-focus);outline-offset:2px}
+.text-input{width:100%;padding:14px 16px;border:1px solid var(--color-border);border-radius:var(--radius-md);
+  background:var(--color-bg-soft);font-family:var(--font-body);font-size:15px;line-height:24px;color:var(--color-text)}
+.text-input:focus{outline:none;border-color:var(--color-accent);background:var(--color-surface);box-shadow:0 0 0 3px rgba(168,91,56,.12)}
+.perm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-block-start:var(--space-3)}
+@media(max-width:639px){.perm-grid{grid-template-columns:1fr}}
+.perm{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--color-border);
+  border-radius:var(--radius-sm);background:var(--color-bg-soft);font-size:14px;font-weight:600;cursor:pointer}
+.perm input{width:18px;height:18px;accent-color:var(--color-accent);flex:none}
+.perm:has(input:checked){border-color:var(--color-accent);background:var(--color-accent-soft)}
+
 </style>
 </head>
 <body>
@@ -342,17 +365,21 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
   </header>
 
   <section class="hero">
-    <h1>حوّل مشروع Flutter إلى ملف APK</h1>
-    <p class="lede">ارفع مشروعك المضغوط، وابدأ البناء على GitHub Actions، ثم تابع الحالة لحظة بلحظة ونزّل ملف APK عند اكتماله.</p>
+    <h1>حوّل مشروع Flutter أو صفحة HTML إلى ملف APK</h1>
+    <p class="lede">مشروع Flutter كامل، أو صفحة HTML/لينك تتغلّف في تطبيق WebView. البناء على GitHub Actions، وتنزّل الـAPK من هنا.</p>
     <ol class="stepper" id="stepper" aria-label="خطوات الاستخدام">
       <li data-step="1" class="is-current" data-num="١"><span class="dot" aria-hidden="true">١</span><span>ارفع المشروع</span></li>
       <li class="line" aria-hidden="true"></li>
       <li data-step="2" data-num="٢"><span class="dot" aria-hidden="true">٢</span><span>ابدأ البناء</span></li>
       <li class="line" aria-hidden="true"></li>
-      <li data-step="3" data-num="٣"><span class="dot" aria-hidden="true">٣</span><span>نزّل APK</span></li>
     </ol>
+    <div class="mode-switch" role="tablist" aria-label="طريقة البناء">
+      <button type="button" role="tab" id="tabFlutter" aria-selected="true" aria-controls="panelFlutter">مشروع Flutter</button>
+      <button type="button" role="tab" id="tabWeb" aria-selected="false" aria-controls="panelWeb">HTML أو لينك</button>
+    </div>
   </section>
 
+  <div id="panelFlutter" role="tabpanel" aria-labelledby="tabFlutter">
   <div class="grid">
     <section class="card build-card" aria-labelledby="newBuildTitle">
       <div class="card-head">
@@ -478,6 +505,129 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
       <ul class="build-list" id="buildList"></ul>
       <button type="button" class="btn-link" id="btnMore" hidden style="margin-block-start:var(--space-4)">عرض المزيد</button>
       <p class="sr-only" id="liveRegion" aria-live="polite"></p>
+    </section>
+  </div>
+  </div>
+
+  <div class="grid" id="panelWeb" role="tabpanel" aria-labelledby="tabWeb" hidden>
+    <section class="card" aria-labelledby="wvTitle">
+      <div class="card-head">
+        <h2 id="wvTitle">تغليف HTML أو لينك في APK</h2>
+        <p>مجلد فيه HTML و CSS و JS، أو ملف HTML واحد، أو لينك. من غير Flutter ولا Gradle.</p>
+      </div>
+
+      <div class="field-block">
+        <span class="label" id="wvShapeLabel">نوع المحتوى</span>
+        <div class="chips" role="radiogroup" aria-labelledby="wvShapeLabel">
+          <button type="button" class="chip is-on" role="radio" aria-checked="true" data-shape="zip">مجلد مضغوط</button>
+          <button type="button" class="chip" role="radio" aria-checked="false" data-shape="html">ملف HTML واحد</button>
+          <button type="button" class="chip" role="radio" aria-checked="false" data-shape="url">لينك</button>
+        </div>
+      </div>
+
+      <div class="field-block" id="wvFileBlock">
+        <span class="label" id="wvFileLabel">الملفات</span>
+        <div class="dropzone" id="wvDrop" role="button" tabindex="0" aria-labelledby="wvFileLabel" aria-describedby="wvFileHint">
+          <div id="wvDzEmpty">
+            <div class="dz-icon" aria-hidden="true">
+              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>
+            </div>
+            <p class="dz-title" id="wvDzTitle">اسحب الملف هنا</p>
+            <p class="dz-sub">أو اختره من جهازك</p>
+            <button type="button" class="btn btn-secondary" id="wvChoose">اختيار ملف</button>
+            <p class="dz-note" id="wvFileHint">ZIP فيه صفحات الموقع، أو ملف HTML واحد</p>
+          </div>
+          <div class="dz-file" id="wvDzFile" hidden>
+            <div class="file-icon" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>
+            </div>
+            <div class="file-meta">
+              <span class="file-name" id="wvFileName" dir="ltr"></span>
+              <span class="file-sub" id="wvFileSub"></span>
+            </div>
+            <div class="file-actions">
+              <button type="button" class="btn-link" id="wvReplace">استبدال الملف</button>
+              <button type="button" class="btn-icon" id="wvRemove" aria-label="إزالة الملف">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+        <p class="field-error" id="wvFileError" role="alert" hidden></p>
+        <input type="file" id="wvInput" accept=".zip,.html,.htm,application/zip,text/html" hidden>
+      </div>
+
+      <div class="field-block" id="wvUrlBlock" hidden>
+        <label class="label" for="wvUrl">اللينك</label>
+        <p class="help">التطبيق هيفتح اللينك ده على طول. محتاج إنترنت وقت الاستخدام.</p>
+        <input id="wvUrl" class="text-input" type="url" dir="ltr" inputmode="url" placeholder="https://example.com" spellcheck="false" autocomplete="off">
+        <p class="field-error" id="wvUrlError" role="alert" hidden></p>
+      </div>
+
+      <div class="field-block">
+        <label class="label" for="wvName">اسم التطبيق على الموبايل</label>
+        <input id="wvName" class="text-input" type="text" maxlength="80" placeholder="مثال: متجري" autocomplete="off">
+        <p class="help" id="wvNameHelp">هو الاسم اللي هيظهر تحت الأيقونة.</p>
+      </div>
+
+      <div class="field-block">
+        <span class="label" id="wvPermLabel">صلاحيات التطبيق</span>
+        <p class="help" id="wvPermHelp">علّم على اللي صفحتك محتاجاه. الإنترنت شغال دايمًا في كل الأحوال.</p>
+        <div class="perm-grid" role="group" aria-labelledby="wvPermLabel">
+          <label class="perm"><input type="checkbox" value="camera" id="wvPermCamera"><span>الكاميرا</span></label>
+          <label class="perm"><input type="checkbox" value="mic" id="wvPermMic"><span>الميكروفون</span></label>
+          <label class="perm"><input type="checkbox" value="location" id="wvPermLocation"><span>الموقع</span></label>
+          <label class="perm"><input type="checkbox" value="files" id="wvPermFiles"><span>الملفات</span></label>
+          <label class="perm"><input type="checkbox" value="notif" id="wvPermNotif"><span>إشعارات محلية</span></label>
+        </div>
+        <p class="tiny" id="wvPermHint">لو اخترت لينك، الصلاحيات متاحة على نفس نطاق اللينك عبر HTTPS فقط. الملفات: اختيار من جهازك. الإشعارات المحلية تحتاج كود في الصفحة ومش إشعارات Push. <a href="https://github.com/Tomdev920/apk-forge" target="_blank" rel="noopener noreferrer">طريقة إضافة الإشعارات</a></p>
+        <p class="tiny">الـAPK للتثبيت المباشر. كل بناء بيتثبت كتطبيق منفصل، مش تحديث للنسخة القديمة.</p>
+      </div>
+
+      <div class="field-block">
+        <div class="token-saved" id="wvTokenOk" hidden>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>التوكن محفوظ على هذا الجهاز</span>
+        </div>
+        <div id="wvTokenEntry">
+          <label class="label" for="wvTokenInput">GitHub Token</label>
+          <p class="help">نفس توكن قسم Flutter. أدخله هنا بس لو مش محفوظ على الجهاز.</p>
+          <div class="token-field" id="wvTokenField">
+            <input id="wvTokenInput" type="password" dir="ltr" placeholder="الصق التوكن هنا" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="token-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="wvSaveToken">حفظ التوكن</button>
+          </div>
+          <p class="field-error" id="wvTokenError" role="alert" hidden></p>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-primary btn-build" id="wvBuild" disabled aria-busy="false">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 3 14 9-14 9V3z"/></svg>
+        <span id="wvBuildText">ابني الـAPK</span>
+      </button>
+    </section>
+
+    <section class="card list-card" aria-labelledby="wvListTitle">
+      <div class="card-head list-head">
+        <div>
+          <h2 id="wvListTitle">تغليفات HTML</h2>
+          <p id="wvCount"></p>
+        </div>
+        <div class="list-tools">
+          <span class="tiny" id="wvUpdate"></span>
+          <button type="button" class="btn btn-secondary btn-sm" id="wvRefresh">تحديث</button>
+        </div>
+      </div>
+      <div class="empty-state" id="wvEmpty">
+        <div class="orb" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></svg>
+        </div>
+        <h3>لسه مفيش تغليفات</h3>
+        <p>أول ما تبني، هتلاقي الحالة والتحميل هنا.</p>
+      </div>
+      <ul class="build-list" id="wvList"></ul>
+      <p class="sr-only" id="wvLive" aria-live="polite"></p>
     </section>
   </div>
 
@@ -1054,7 +1204,7 @@ async function refreshBuilds(manual){
         if(run){ b.runId = run.id; b.htmlUrl = run.html_url; }
       }
       if(b.runId){
-        const r = await api('/repos/' + owner + '/' + repo + '/actions/runs/' + b.runId + '?t=' + Date.now());
+        const r = await api(wvTarget(b) + '/actions/runs/' + b.runId);
         const run = await r.json();
         applyRun(b, run);
         if(run.status !== 'completed') await loadSteps(b);
@@ -1172,7 +1322,7 @@ function cancelBuild(b){
     onConfirm: async () => {
       if(b.runId){
         try{
-          await api('/repos/' + owner + '/' + repo + '/actions/runs/' + b.runId + '/cancel', {method: 'POST'});
+          await api(wvTarget(b) + '/actions/runs/' + b.runId + '/cancel', {method: 'POST'});
           showToast('جارٍ إلغاء البناء…', 'info');
           await refreshBuilds(true);
         }catch(e){ showToast('تعذّر إلغاء البناء الآن. حاول مرة أخرى بعد لحظات.', 'error'); }
@@ -1272,6 +1422,483 @@ $('repoInput').addEventListener('change', e => {
 document.addEventListener('visibilitychange', () => {
   if(!document.hidden){ refreshBuilds(); schedulePoll(POLL_MS); }
 });
+
+/* ============ قسم تغليف HTML / لينك ============ */
+const WV_WORKFLOW = 'webview.yml';
+const WV_BRANCH = 'webdist';
+const WV_PREFIX = 'web-';
+const WV_MAX_MB = 60;
+const WV_MAX_HTML_MB = 8;
+const WV_STEPS = ['رفع الملفات', 'بناء التطبيق', 'تجهيز ملف APK'];
+const LSW = { builds: 'apkweb_builds', seq: 'apkweb_seq', shape: 'apkweb_shape', mode: 'apkbuilder_mode' };
+
+let wvShape = 'zip';
+let wvFile = null;
+let wvFileRevision = 0;
+let wvRefreshing = false;
+let wvBuilds = [];
+let wvSeq = 0;
+let wvPollTimer = null;
+let wvStarting = false;
+
+function wvPerms(){
+  return Array.from(document.querySelectorAll('.perm-grid input[type="checkbox"]'))
+    .filter(c => c.checked).map(c => c.value);
+}
+function wvError(id, msg){
+  const el = $(id);
+  if(!msg){ el.hidden = true; el.textContent = ''; return; }
+  el.hidden = false; el.textContent = msg;
+}
+function wvNormalizeUrl(raw){
+  let v = (raw || '').trim();
+  if(!v) return '';
+  if(!/^[a-z][a-z0-9+.-]*:\/\//i.test(v)) v = 'https://' + v.replace(/^\/+/, '');
+  try{
+    const u = new URL(v);
+    if(u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+    if(!u.hostname || u.username || u.password || u.href.length > 2048) return '';
+    return u.href;
+  }catch(e){ return ''; }
+}
+function wvSetShape(shape){
+  if(shape !== wvShape){
+    wvFileRevision++;
+    wvFile = null;
+    $('wvInput').value = '';
+    $('wvDrop').classList.remove('is-busy');
+    wvRenderFile();
+  }
+  wvShape = shape;
+  localStorage.setItem(LSW.shape, shape);
+  document.querySelectorAll('.chip[data-shape]').forEach(c => {
+    const on = c.getAttribute('data-shape') === shape;
+    c.classList.toggle('is-on', on);
+    c.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  $('wvFileBlock').hidden = shape === 'url';
+  $('wvUrlBlock').hidden = shape !== 'url';
+  $('wvDzTitle').textContent = shape === 'html' ? 'اسحب ملف HTML هنا' : 'اسحب ملف ZIP هنا';
+  $('wvFileHint').textContent = shape === 'html'
+    ? 'ملف HTML واحد حتى ' + ar(WV_MAX_HTML_MB) + ' ميغابايت'
+    : 'ZIP فيه صفحات الموقع (HTML و CSS و JS) حتى ' + ar(WV_MAX_MB) + ' ميغابايت';
+  if(shape !== 'url') $('wvInput').setAttribute('accept', shape === 'html' ? '.html,.htm,text/html' : '.zip,application/zip,application/x-zip-compressed');
+  wvError('wvFileError', '');
+  wvError('wvUrlError', '');
+  if(shape === 'url'){
+    const guess = wvNormalizeUrl($('wvUrl').value);
+    if(guess && !$('wvName').value.trim()) $('wvName').value = new URL(guess).hostname.replace(/^www\./, '');
+  } else if(wvFile){
+    if(!$('wvName').value.trim()) $('wvName').value = wvFile.name.replace(/\.(zip|html?)$/i, '');
+  }
+  wvReadiness();
+}
+function wvRenderFile(){
+  const has = !!wvFile;
+  $('wvDzEmpty').hidden = has;
+  $('wvDzFile').hidden = !has;
+  $('wvDrop').classList.toggle('has-file', has);
+  if(has){
+    $('wvFileName').textContent = wvFile.name;
+    $('wvFileSub').textContent = fmtSize(wvFile.size);
+  }
+}
+function wvReadiness(){
+  const ready = wvShape === 'url'
+    ? !!wvNormalizeUrl($('wvUrl').value)
+    : !!wvFile;
+  $('wvBuild').disabled = !(ready && !!token()) || wvStarting;
+  if(wvStarting) $('wvBuild').setAttribute('aria-busy', 'true');
+  else $('wvBuild').removeAttribute('aria-busy');
+  const has = !!token();
+  $('wvTokenOk').hidden = !has;
+  $('wvTokenEntry').hidden = has;
+}
+async function wvInspect(f){
+  if(wvShape === 'html'){
+    if(!/\.html?$/i.test(f.name)) return {ok:false, reason:'nothtml'};
+    if(f.size > WV_MAX_HTML_MB * 1048576) return {ok:false, reason:'big'};
+    let head = '';
+    try{ head = await f.slice(0, 4096).text(); }catch(e){}
+    if(!head.trim() || head.includes('\u0000')) return {ok:false, reason:'nothtml'};
+    return {ok:true, kind:'html', name:f.name.replace(/\.html?$/i, '')};
+  }
+  if(!/\.zip$/i.test(f.name)) return {ok:false, reason:'notzip'};
+  if(f.size > WV_MAX_MB * 1048576) return {ok:false, reason:'big'};
+  const buf = new Uint8Array(await f.arrayBuffer());
+  if(buf.length < 22 || buf[0] !== 0x50 || buf[1] !== 0x4b) return {ok:false, reason:'notzip'};
+  let eocd = -1;
+  const floor = Math.max(0, buf.length - 66000);
+  for(let i = buf.length - 22; i >= floor; i--){
+    if(buf[i] === 0x50 && buf[i+1] === 0x4b && buf[i+2] === 0x05 && buf[i+3] === 0x06){ eocd = i; break; }
+  }
+  if(eocd < 0) return {ok:false, reason:'corrupt'};
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  const count = dv.getUint16(eocd + 10, true);
+  let p = dv.getUint32(eocd + 16, true);
+  const dec = new TextDecoder();
+  let hasHtml = false;
+  for(let i = 0; i < count && p + 46 <= buf.length; i++){
+    if(!(buf[p] === 0x50 && buf[p+1] === 0x4b && buf[p+2] === 0x01 && buf[p+3] === 0x02)) break;
+    const nameLen = dv.getUint16(p + 28, true);
+    const extraLen = dv.getUint16(p + 30, true);
+    const cmtLen = dv.getUint16(p + 32, true);
+    const name = dec.decode(buf.subarray(p + 46, p + 46 + nameLen));
+    if(/\.html?$/i.test(name)) hasHtml = true;
+    p += 46 + nameLen + extraLen + cmtLen;
+  }
+  if(!hasHtml) return {ok:false, reason:'nohtml'};
+  return {ok:true, kind:'zip', name:f.name.replace(/\.zip$/i, '')};
+}
+async function wvAcceptFile(f){
+  if(!f) return;
+  const rev = ++wvFileRevision;
+  wvFile = null;
+  wvRenderFile();
+  wvReadiness();
+  wvError('wvFileError', '');
+  $('wvDrop').classList.add('is-busy');
+  try{
+    const info = await wvInspect(f);
+    if(rev !== wvFileRevision) return;
+    if(!info.ok){
+      wvError('wvFileError',
+        info.reason === 'notzip' ? 'ده مش ملف ZIP. اضغط مجلد الموقع وارفعه مضغوط.'
+        : info.reason === 'nohtml' ? 'مفيش أي ملف HTML جوه الـZIP. لازم يكون فيه صفحة تبدأ بيها.'
+        : info.reason === 'nothtml' ? 'ده مش ملف HTML. اختار صفحة بصيغة .html.'
+        : info.reason === 'big' ? 'الملف أكبر من الحد المسموح (' + ar(wvShape === 'html' ? WV_MAX_HTML_MB : WV_MAX_MB) + ' ميغابايت).'
+        : 'تعذّرت قراءة الملف. تأكد إنه سليم وجرّب تاني.');
+      return;
+    }
+    wvFile = f;
+    if(!$('wvName').value.trim()) $('wvName').value = info.name;
+    wvRenderFile();
+    wvReadiness();
+  } catch(e) {
+    if(rev === wvFileRevision) wvError('wvFileError', 'تعذّرت قراءة الملف. حاول تاني.');
+  } finally {
+    if(rev === wvFileRevision){
+      $('wvDrop').classList.remove('is-busy');
+      $('wvInput').value = '';
+    }
+  }
+}
+function wvClearFile(){
+  wvFileRevision++;
+  $('wvDrop').classList.remove('is-busy');
+  wvFile = null;
+  wvError('wvFileError', '');
+  wvRenderFile();
+  wvReadiness();
+}
+async function wvSaveToken(){
+  const v = $('wvTokenInput').value.trim();
+  wvError('wvTokenError', '');
+  if(!v){ wvError('wvTokenError', 'أدخل GitHub Token الأول.'); return; }
+  if(v.length < 20){ wvError('wvTokenError', 'التوكن ناقص. انسخه كامل.'); return; }
+  const btn = $('wvSaveToken');
+  const old = btn.textContent;
+  btn.disabled = true; btn.textContent = 'جارٍ التحقق…';
+  try{
+    await api('/user', { token: v });
+    localStorage.setItem(LS.token, v);
+    $('wvTokenInput').value = '';
+    if(typeof renderToken === 'function') renderToken();
+    wvReadiness();
+    updateReadiness();
+    showToast('تم حفظ التوكن على هذا الجهاز.', 'success');
+  }catch(e){
+    wvError('wvTokenError', e.kind === 'network' ? 'تعذّر الاتصال بـGitHub. جرّب تاني.'
+      : e.kind === 'rate' ? 'تجاوزت حد طلبات GitHub مؤقتًا. استنى شوية.'
+      : 'التوكن غير صالح أو انتهت صلاحيته.');
+  }finally{
+    btn.disabled = false; btn.textContent = old;
+  }
+}
+
+/* ---- GitHub calls for the web section ---- */
+async function wvUpload(id, kind, selectedFile, target){
+  const ext = kind === 'html' ? '.html' : '.zip';
+  const content = toBase64(await selectedFile.arrayBuffer());
+  await api(target + '/contents/src/' + id + ext, {
+    method: 'PUT',
+    body: JSON.stringify({ message: 'webview upload ' + id, content, branch: WV_BRANCH })
+  });
+}
+async function wvDispatch(inputs, target){
+  await api(target + '/actions/workflows/' + WV_WORKFLOW + '/dispatches', {
+    method: 'POST', body: JSON.stringify({ref: BUILD_REF, inputs})
+  });
+}
+function wvTarget(b){ return b.target || ('/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo)); }
+async function wvFindRun(b){
+  const r = await api(wvTarget(b) + '/actions/workflows/' + WV_WORKFLOW + '/runs?per_page=50');
+  const j = await r.json();
+  return (j.workflow_runs || []).find(w => (w.display_title || '').trim() === WV_PREFIX + b.id) || null;
+}
+
+/* ---- list ---- */
+function wvBadge(b){ return badgeFor(b); }
+function wvStepState(b, i){
+  if(b.status === 'queued') return i === 0 ? 'done' : i === 1 ? 'pending' : 'pending';
+  if(b.status === 'in_progress') return i === 0 ? 'done' : i === 1 ? 'active' : 'pending';
+  if(b.conclusion === 'success') return 'done';
+  if(b.conclusion === 'cancelled') return i === 0 ? 'done' : 'pending';
+  return i === 0 ? 'done' : i === 1 ? 'fail' : 'pending';
+}
+function wvRenderSteps(b){
+  return '<ul class="steps">' + WV_STEPS.map((label, i) => {
+    const s = wvStepState(b, i);
+    const ic = s === 'done' ? svg(ICON.check, 16) : s === 'active' ? '<span class="spinner" aria-hidden="true"></span>'
+      : s === 'fail' ? svg(ICON.alert, 16) : svg(ICON.circle, 16);
+    return '<li class="step ' + s + '"><span class="ic">' + ic + '</span><span>' + label + '</span></li>';
+  }).join('') + '</ul>';
+}
+function wvRenderItem(b){
+  const badge = wvBadge(b);
+  const dur = b.durationSeconds != null ? b.durationSeconds : (b.startedAt ? (Date.now() - b.startedAt) / 1000 : null);
+  const meta = ['تغليف رقم ' + ar(b.n)];
+  meta.push(b.mode === 'url' ? 'لينك' : b.fileKind === 'html' ? 'ملف HTML' : 'مجلد مضغوط');
+  if(b.startedAt) meta.push('بدأ ' + relTime(b.startedAt));
+  else if(b.createdAt) meta.push('بدأ ' + relTime(b.createdAt));
+  if(dur != null) meta.push('<span data-wvdur="' + b.id + '">المدة ' + fmtDur(dur) + '</span>');
+  if(b.apkSize) meta.push(fmtSize(b.apkSize));
+  const progCls = b.status === 'in_progress' ? 'is-running' : b.conclusion === 'success' ? 'is-done'
+    : (b.conclusion === 'failure' || b.conclusion === 'timed_out') ? 'is-failed' : '';
+  let actions = '';
+  if(b.conclusion === 'success'){
+    actions += '<button type="button" class="btn btn-primary btn-download" data-wvact="download" data-id="' + b.id + '">' + svg(ICON.download, 20) + '<span>تحميل APK</span></button>';
+  } else if(b.status === 'completed'){
+    actions += '<button type="button" class="btn btn-secondary" data-wvact="rebuild" data-id="' + b.id + '">إعادة البناء</button>';
+  } else {
+    actions += '<button type="button" class="btn-link" data-wvact="cancel" data-id="' + b.id + '">' + svg(ICON.stop, 16) + '<span>إلغاء</span></button>';
+  }
+  if(b.htmlUrl) actions += '<a class="link-ext" href="' + esc(b.htmlUrl) + '" target="_blank" rel="noopener noreferrer">' + svg(ICON.ext, 16) + '<span>عرض السجل في GitHub</span></a>';
+  const err = b.errorMessage || (b.conclusion === 'failure' ? 'البناء وقف. افتح السجل في GitHub لمعرفة السبب.' : '');
+  return '<li class="build-item" data-id="' + b.id + '">' +
+    '<div class="bi-head"><h3 class="bi-title">' + esc(b.name) + '</h3>' +
+    '<span class="badge ' + badge.cls + '">' + badge.icon + '<span>' + badge.text + '</span></span></div>' +
+    '<div class="bi-meta">' + meta.map(x => '<span>' + x + '</span>').join('') + '</div>' +
+    (b.status === 'in_progress' || b.status === 'completed' ? '<div class="progress ' + progCls + '"><div class="bar"></div></div>' : '') +
+    wvRenderSteps(b) +
+    (err ? '<p class="bi-error">' + esc(err) + '</p>' : '') +
+    '<div class="bi-actions">' + actions + '</div></li>';
+}
+function wvRenderList(){
+  $('wvList').innerHTML = wvBuilds.map(wvRenderItem).join('');
+  $('wvEmpty').hidden = wvBuilds.length > 0;
+  $('wvCount').textContent = wvBuilds.length ? countText(wvBuilds.length) : '';
+}
+function wvSave(){
+  try{ localStorage.setItem(LSW.builds, JSON.stringify(wvBuilds.slice(0, 20))); }catch(e){}
+}
+function wvApplyRun(b, run){
+  b.status = run.status === 'completed' ? 'completed' : run.status === 'in_progress' ? 'in_progress' : 'queued';
+  b.conclusion = run.conclusion || null;
+  b.htmlUrl = run.html_url || b.htmlUrl;
+  if(run.run_started_at) b.startedAt = Date.parse(run.run_started_at);
+  if(b.status === 'completed'){
+    b.completedAt = run.updated_at ? Date.parse(run.updated_at) : Date.now();
+    if(b.startedAt) b.durationSeconds = Math.max(0, Math.round((b.completedAt - b.startedAt) / 1000));
+  }
+}
+async function wvRefreshList(manual){
+  if(wvRefreshing || !token()) return;
+  const active = wvBuilds.filter(b => b.status !== 'completed');
+  if(!active.length && !manual) return;
+  wvRefreshing = true;
+  try{
+    for(const b of active){
+      if(!b.runId){
+        const run = await wvFindRun(b);
+        if(run){ b.runId = run.id; b.htmlUrl = run.html_url; }
+      }
+      if(b.runId){
+        const r = await api(wvTarget(b) + '/actions/runs/' + b.runId);
+        const run = await r.json();
+        wvApplyRun(b, run);
+        if(b.conclusion === 'success'){
+          try{
+            const st = await (await api(wvTarget(b) + '/contents/' + b.id + '/status.json?ref=' + WV_BRANCH, {accept:'application/vnd.github.raw'})).json();
+            if(st.ok && st.build_id === b.id) b.apkSize = st.bytes;
+          }catch(e){}
+        }
+      }
+    }
+    $('wvUpdate').textContent = 'آخر تحديث الآن';
+  }catch(e){ $('wvUpdate').textContent = 'تعذّر تحديث الحالة'; }
+  finally{ wvRefreshing = false; }
+  wvSave();
+  wvRenderList();
+}
+function wvSchedulePoll(delay){
+  clearTimeout(wvPollTimer);
+  wvPollTimer = setTimeout(async () => {
+    if(!document.hidden) await wvRefreshList(false);
+    wvSchedulePoll(15000);
+  }, delay == null ? 15000 : delay);
+}
+async function wvDownload(b, btn){
+  const old = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>جارٍ تجهيز التحميل…</span>';
+  try{
+    const stRes = await api(wvTarget(b) + '/contents/' + b.id + '/status.json?ref=' + WV_BRANCH + '&t=' + Date.now(), { accept: 'application/vnd.github.raw' });
+    const st = JSON.parse(await stRes.text());
+    if(!st || !st.ok || st.build_id !== b.id) throw new Error('gone');
+    const res = await api(wvTarget(b) + '/contents/' + b.id + '/app-release.apk?ref=' + WV_BRANCH + '&t=' + Date.now(), { accept: 'application/vnd.github.raw' });
+    const blob = await res.blob();
+    if(!st.bytes || blob.size !== st.bytes) throw new Error('size mismatch');
+    b.apkSize = st.bytes;
+    const name = (b.name || 'app').replace(/[^\w\u0600-\u06FF.-]+/g, '-') + '.apk';
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    showToast('بدأ تحميل ملف APK.', 'success');
+    wvSave(); wvRenderList();
+  }catch(e){
+    showToast('تعذّر تجهيز التحميل. جرّب تاني بعد لحظات.', 'error');
+  }finally{
+    btn.disabled = false;
+    btn.innerHTML = old;
+  }
+}
+async function wvStart(){
+  if(wvStarting) return;
+  if(wvBuilds.some(b => !isFinal(b))){ showToast('استنى لما التغليف الحالي يخلص.', 'info'); return; }
+  if(!token()){ showToast('احفظ GitHub Token الأول.', 'error'); $('wvTokenInput').focus(); return; }
+  let kind = wvShape;
+  if(kind === 'url'){
+    const u = wvNormalizeUrl($('wvUrl').value);
+    if(!u){ wvError('wvUrlError', 'اكتب لينك صحيح يبدأ بـhttps:// أو http://'); return; }
+    wvError('wvUrlError', '');
+  } else if(!wvFile){
+    showToast('اختار الملف الأول.', 'error'); return;
+  }
+  wvStarting = true;
+  $('wvBuildText').textContent = 'جارٍ بدء البناء…';
+  wvReadiness();
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const name = $('wvName').value.trim() || (kind === 'url' ? new URL(wvNormalizeUrl($('wvUrl').value)).hostname : 'تطبيقي');
+  const selectedFile = wvFile;
+  const target = wvTarget({});
+  const inputs = {build_id:id, mode: kind === 'url' ? 'url' : 'local',
+    target_url: kind === 'url' ? wvNormalizeUrl($('wvUrl').value) : '',
+    app_name:name, perms:wvPerms().join(',')};
+  const b = {
+    id, target, n: wvSeq + 1, name, mode: kind === 'url' ? 'url' : 'local',
+    fileKind: kind === 'url' ? null : kind,
+    status: 'queued', conclusion: null, createdAt: Date.now(), startedAt: null,
+    completedAt: null, durationSeconds: null, runId: null, apkSize: null, htmlUrl: null, errorMessage: null
+  };
+  try{
+    if(kind !== 'url') await wvUpload(id, kind, selectedFile, target);
+    await wvDispatch(inputs, target);
+    wvSeq += 1;
+    localStorage.setItem(LSW.seq, String(wvSeq));
+    wvBuilds.unshift(b);
+    wvSave();
+    wvRenderList();
+    showToast('بدأ التغليف. تابع الحالة هنا.', 'success');
+    wvSchedulePoll(1500);
+  }catch(e){
+    showToast(errorText(e, 'workflow'), 'error');
+  }finally{
+    wvStarting = false;
+    $('wvBuildText').textContent = 'ابني الـAPK';
+    wvReadiness();
+  }
+}
+function wvCancel(b){
+  if(!b.runId){ showToast('لسه البناء مجهّز. جرّب تاني بعد لحظة.', 'info'); return; }
+  api(wvTarget(b) + '/actions/runs/' + b.runId + '/cancel', { method: 'POST' })
+    .then(() => { showToast('جارٍ إلغاء البناء…', 'info'); return wvRefreshList(true); })
+    .catch(() => showToast('تعذّر الإلغاء. جرّب تاني.', 'error'));
+}
+function wvRebuild(b){
+  wvSetShape(b.mode === 'url' ? 'url' : b.fileKind);
+  showToast('راجع المحتوى والصلاحيات واضغط ابني الـAPK.', 'info');
+  $(b.mode === 'url' ? 'wvUrl' : 'wvDrop').focus();
+}
+
+/* ---- mode switch ---- */
+function setMode(mode){
+  const flutter = mode !== 'web';
+  $('tabFlutter').setAttribute('aria-selected', flutter ? 'true' : 'false');
+  $('tabWeb').setAttribute('aria-selected', flutter ? 'false' : 'true');
+  $('stepper').hidden = !flutter;
+  $('panelFlutter').hidden = !flutter;
+  $('panelWeb').hidden = flutter;
+  localStorage.setItem(LSW.mode, flutter ? 'flutter' : 'web');
+  if(!flutter){
+    wvRenderFile(); wvReadiness(); wvRenderList();
+    wvRefreshList(true);
+    wvSchedulePoll(15000);
+  }
+}
+
+/* ============ ربط أحداث قسم HTML ============ */
+$('tabFlutter').addEventListener('click', () => setMode('flutter'));
+$('tabWeb').addEventListener('click', () => setMode('web'));
+document.querySelectorAll('.chip[data-shape]').forEach(c =>
+  c.addEventListener('click', () => wvSetShape(c.getAttribute('data-shape'))));
+const wvDz = $('wvDrop');
+wvDz.addEventListener('click', e => { if(e.target.closest('button')) return; $('wvInput').click(); });
+wvDz.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); $('wvInput').click(); } });
+['dragenter', 'dragover'].forEach(ev => wvDz.addEventListener(ev, e => { e.preventDefault(); wvDz.classList.add('is-over'); }));
+['dragleave', 'dragend'].forEach(ev => wvDz.addEventListener(ev, e => { e.preventDefault(); wvDz.classList.remove('is-over'); }));
+wvDz.addEventListener('drop', e => {
+  e.preventDefault(); wvDz.classList.remove('is-over');
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if(f) wvAcceptFile(f);
+});
+$('wvChoose').addEventListener('click', e => { e.stopPropagation(); $('wvInput').click(); });
+$('wvReplace').addEventListener('click', e => { e.stopPropagation(); $('wvInput').click(); });
+$('wvRemove').addEventListener('click', e => { e.stopPropagation(); wvClearFile(); });
+$('wvInput').addEventListener('change', e => { if(e.target.files[0]) wvAcceptFile(e.target.files[0]); });
+$('wvUrl').addEventListener('input', () => { wvError('wvUrlError', ''); wvReadiness(); });
+$('wvUrl').addEventListener('blur', () => {
+  const u = wvNormalizeUrl($('wvUrl').value);
+  if(u){
+    $('wvUrl').value = u;
+    if(!$('wvName').value.trim()) $('wvName').value = new URL(u).hostname.replace(/^www\./, '');
+  }
+  wvReadiness();
+});
+$('wvSaveToken').addEventListener('click', wvSaveToken);
+$('wvTokenInput').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); wvSaveToken(); } });
+$('wvBuild').addEventListener('click', wvStart);
+$('wvRefresh').addEventListener('click', () => wvRefreshList(true));
+$('wvList').addEventListener('click', e => {
+  const btn = e.target.closest('[data-wvact]');
+  if(!btn) return;
+  const b = wvBuilds.find(x => x.id === btn.getAttribute('data-id'));
+  if(!b) return;
+  const act = btn.getAttribute('data-wvact');
+  if(act === 'download') wvDownload(b, btn);
+  else if(act === 'cancel') wvCancel(b);
+  else if(act === 'rebuild') wvRebuild(b);
+});
+
+(function wvInit(){
+  const savedShape = localStorage.getItem(LSW.shape);
+  wvSetShape(savedShape === 'html' || savedShape === 'url' ? savedShape : 'zip');
+  try{ wvBuilds = JSON.parse(localStorage.getItem(LSW.builds) || '[]') || []; }catch(e){ wvBuilds = []; }
+  wvBuilds = Array.isArray(wvBuilds) ? wvBuilds.filter(b => b && /^[a-z0-9]{6,40}$/.test(b.id)) : [];
+  wvSeq = Math.max(+(localStorage.getItem(LSW.seq) || 0) || 0, wvBuilds.reduce((m, b) => Math.max(m, b.n || 0), 0));
+  wvRenderFile(); wvReadiness(); wvRenderList();
+  setMode(localStorage.getItem(LSW.mode) === 'web' ? 'web' : 'flutter');
+  setInterval(() => {
+    document.querySelectorAll('[data-wvdur]').forEach(el => {
+      const b = wvBuilds.find(x => x.id === el.getAttribute('data-wvdur'));
+      if(!b || !b.startedAt) return;
+      const secs = b.durationSeconds != null ? b.durationSeconds : (Date.now() - b.startedAt) / 1000;
+      el.textContent = 'المدة ' + fmtDur(secs);
+    });
+  }, 1000);
+})();
 
 /* ============ التهيئة ============ */
 function tick(){
