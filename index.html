@@ -985,17 +985,9 @@ function toBase64(buf){
   return btoa(bin);
 }
 async function putZip(buildId){
-  const path = '/repos/' + owner + '/' + repo + '/contents/project.zip';
-  let sha = null;
-  try{
-    const r = await api(path + '?ref=' + DIST_REF);
-    const j = await r.json();
-    sha = j.sha || null;
-  }catch(e){ if(e.status !== 404) throw e; }
+  const path = '/repos/' + owner + '/' + repo + '/contents/upload/' + buildId + '.zip';
   const content = toBase64(await file.arrayBuffer());
-  const body = {message: 'upload ' + buildId, content, branch: DIST_REF};
-  if(sha) body.sha = sha;
-  await api(path, {method: 'PUT', body: JSON.stringify(body)});
+  await api(path, {method: 'PUT', body: JSON.stringify({message: 'upload ' + buildId, content, branch: DIST_REF})});
 }
 async function dispatch(buildId){
   await api('/repos/' + owner + '/' + repo + '/actions/workflows/' + WORKFLOW + '/dispatches', {
