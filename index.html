@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>APK Forge — بنّاء APK</title>
+<style>
+  :root{
+    --bg:#0e1116; --panel:#161b23; --panel2:#1c232d; --line:#28313d;
+    --text:#e8edf4; --muted:#93a1b3; --accent:#4ea1ff; --ok:#39d98a; --bad:#ff6b6b; --warn:#ffb454;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+    font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,"Noto Sans Arabic",sans-serif;
+    line-height:1.6;padding:24px 16px 64px}
+  .wrap{max-width:720px;margin:0 auto}
+  h1{font-size:26px;margin:0 0 4px;letter-spacing:.2px}
+  h1 span{color:var(--accent)}
+  .sub{color:var(--muted);margin:0 0 24px;font-size:15px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+  .card h2{font-size:15px;margin:0 0 12px;color:var(--muted);font-weight:600}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  input[type=text],input[type=password]{
+    width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--text);font-size:14px;font-family:inherit}
+  input:focus{outline:none;border-color:var(--accent)}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row>*{flex:1 1 160px}
+  button{
+    font-family:inherit;font-size:14px;font-weight:600;border-radius:10px;border:1px solid var(--line);
+    background:var(--panel2);color:var(--text);padding:11px 16px;cursor:pointer;transition:.15s}
+  button:hover:not(:disabled){border-color:var(--accent)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#04121f}
+  button.primary:hover:not(:disabled){filter:brightness(1.08)}
+  #drop{
+    border:2px dashed var(--line);border-radius:14px;padding:34px 16px;text-align:center;
+    cursor:pointer;transition:.15s;background:var(--panel2)}
+  #drop:hover,#drop.over{border-color:var(--accent);background:#1a2432}
+  #drop .big{font-size:15px;font-weight:600;margin-bottom:4px}
+  #drop .hint{font-size:13px;color:var(--muted)}
+  #fname{margin-top:10px;font-size:13px;color:var(--accent);word-break:break-all}
+  .steps{list-style:none;padding:0;margin:0;font-size:14px}
+  .steps li{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.04);color:var(--muted)}
+  .steps li:last-child{border-bottom:none}
+  .steps li .dot{width:18px;text-align:center;flex:none}
+  .steps li.active{color:var(--text)}
+  .steps li.done{color:var(--text)}
+  .steps li.done .dot{color:var(--ok)}
+  .steps li.fail{color:var(--bad)}
+  .msg{font-size:13px;margin-top:12px;padding:10px 12px;border-radius:10px;display:none;word-break:break-word}
+  .msg.show{display:block}
+  .msg.err{background:rgba(255,107,107,.1);border:1px solid rgba(255,107,107,.35);color:#ffb3b3}
+  .msg.ok{background:rgba(57,217,138,.1);border:1px solid rgba(57,217,138,.35);color:#9ff0c4}
+  .msg.info{background:rgba(78,161,255,.08);border:1px solid rgba(78,161,255,.3);color:#bcd8ff}
+  .muted{color:var(--muted);font-size:13px}
+  a{color:var(--accent)}
+  #dl{display:none;margin-top:14px}
+  #dl a{display:block;text-align:center;text-decoration:none;background:var(--ok);color:#04220f;
+    font-weight:700;padding:14px;border-radius:12px;font-size:15px}
+  #dl .size{text-align:center;color:var(--muted);font-size:12px;margin-top:8px}
+  details summary{cursor:pointer;color:var(--muted);font-size:13px}
+  details[open] summary{margin-bottom:10px}
+  .tiny{font-size:12px;color:var(--muted)}
+  code{background:var(--panel2);padding:2px 6px;border-radius:6px;font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>APK <span>Forge</span></h1>
+  <p class="sub">ارفع مشروع Flutter زيب، والبناء يحصل على سيرفرات GitHub، وترجعلك لينك الـAPK.</p>
+
+  <div class="card" id="tokenCard">
+    <h2>١. التوكن</h2>
+    <div id="tokenSaved" style="display:none">
+      <div class="row" style="align-items:center">
+        <div class="muted" id="tokenInfo">التوكن محفوظ في المتصفح.</div>
+        <button id="btnChangeToken" style="flex:0 0 auto">تغيير</button>
+      </div>
+    </div>
+    <div id="tokenForm">
+      <label for="token">GitHub token (repo scope) — بيتحفظ في المتصفح بس، مش بيتبعت لحد</label>
+      <div class="row">
+        <input id="token" type="password" placeholder="ghp_..." autocomplete="off" spellcheck="false">
+        <button id="btnSaveToken" class="primary" style="flex:0 0 auto">حفظ</button>
+      </div>
+      <div class="msg info show" style="margin-top:12px">
+        بتجيبه من <a href="https://github.com/settings/tokens" target="_blank" rel="noopener">github.com/settings/tokens</a>
+        → Generate new token (classic) → اختار <code>repo</code>. محتاجه مرة واحدة بس.
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>٢. المشروع</h2>
+    <div id="drop">
+      <div class="big">اسحب ملف الزيب هنا أو دوس تختار</div>
+      <div class="hint">لازم يكون فيه <code>pubspec.yaml</code> — شيل <code>build/</code> و<code>.dart_tool/</code> قبل الزيب</div>
+      <div id="fname"></div>
+    </div>
+    <input id="file" type="file" accept=".zip,application/zip,application/x-zip-compressed" style="display:none">
+    <div style="margin-top:14px">
+      <button id="btnBuild" class="primary" style="width:100%" disabled>ابنِ الـAPK</button>
+    </div>
+  </div>
+
+  <div class="card" id="statusCard" style="display:none">
+    <h2>٣. البناء</h2>
+    <ul class="steps" id="steps">
+      <li data-k="upload"><span class="dot">○</span><span>رفع المشروع</span></li>
+      <li data-k="queue"><span class="dot">○</span><span>في طابور GitHub</span></li>
+      <li data-k="build"><span class="dot">○</span><span>تنزيل Flutter وبناء الـAPK</span></li>
+      <li data-k="publish"><span class="dot">○</span><span>نشر الملف</span></li>
+    </ul>
+    <div class="msg" id="msg"></div>
+    <div id="dl"><a id="dlLink" download>تنزيل الـAPK</a><div class="size" id="dlSize"></div></div>
+    <div class="muted" id="runLink" style="margin-top:10px;display:none"></div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>إعدادات متقدمة</summary>
+      <div class="row" style="margin-top:6px">
+        <div><label for="owner">المالك</label><input id="owner" type="text" spellcheck="false"></div>
+        <div><label for="repo">الريبو</label><input id="repo" type="text" spellcheck="false"></div>
+      </div>
+      <div class="tiny" style="margin-top:10px">
+        حد الزيب ١٠٠ ميجا. البناء الواحد بياخد ٥ لـ١٥ دقيقة، وأول بناء أطول شوية لأنه بينزّل الـSDK.
+      </div>
+    </details>
+  </div>
+</div>
+
+<script>
+const LS = {
+  token:'apkforge_token', owner:'apkforge_owner', repo:'apkforge_repo',
+  lastBuild:'apkforge_last_build'
+};
+const DEFAULT_OWNER = 'Tomdev920';
+const DEFAULT_REPO  = 'apk-forge';
+const BUILD_REF = 'main';
+const DIST_REF  = 'dist';
+const WORKFLOW  = 'build.yml';
+const APK_PATH  = 'app-release.apk';
+
+const $ = id => document.getElementById(id);
+let owner = localStorage.getItem(LS.owner) || DEFAULT_OWNER;
+let repo  = localStorage.getItem(LS.repo)  || DEFAULT_REPO;
+let file  = null;
+let polling = false;
+
+function token(){ return localStorage.getItem(LS.token) || ''; }
+
+function showMsg(text, kind){
+  const m = $('msg');
+  m.className = 'msg show ' + (kind || 'info');
+  m.textContent = text;
+}
+function clearMsg(){ $('msg').className = 'msg'; $('msg').textContent = ''; }
+
+function setStep(key, state){
+  const li = document.querySelector('#steps li[data-k="'+key+'"]');
+  if(!li) return;
+  li.className = state;
+  li.querySelector('.dot').textContent = state === 'done' ? '●' : state === 'active' ? '◐' : state === 'fail' ? '✕' : '○';
+}
+function resetSteps(){
+  document.querySelectorAll('#steps li').forEach(li => setStep(li.dataset.k, ''));
+}
+
+async function api(path, opts){
+  opts = opts || {};
+  const headers = Object.assign({
+    'Authorization': 'Bearer ' + token(),
+    'Accept': opts.accept || 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28'
+  }, opts.headers || {});
+  if(opts.body) headers['Content-Type'] = 'application/json';
+  const res = await fetch('https://api.github.com' + path, {
+    method: opts.method || 'GET', headers, body: opts.body, redirect:'follow'
+  });
+  if(!res.ok){
+    let detail = '';
+    try { const j = await res.json(); detail = j.message || ''; } catch(e){}
+    const err = new Error(res.status + ' ' + (detail || res.statusText));
+    err.status = res.status;
+    throw err;
+  }
+  return res;
+}
+
+function toBase64(buf){
+  const bytes = new Uint8Array(buf);
+  let bin = '';
+  const CH = 0x8000;
+  for(let i = 0; i < bytes.length; i += CH){
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+  }
+  return btoa(bin);
+}
+
+function newBuildId(){
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+/* ---------- token ---------- */
+function renderTokenState(){
+  const has = !!token();
+  $('tokenSaved').style.display = has ? 'block' : 'none';
+  $('tokenForm').style.display  = has ? 'none'  : 'block';
+  if(has){
+    $('tokenInfo').textContent = 'التوكن محفوظ في المتصفح (' + owner + '/' + repo + ').';
+  }
+  $('btnBuild').disabled = !(has && file);
+}
+
+async function saveToken(){
+  const v = $('token').value.trim();
+  if(!v){ showMsg('اكتب التوكن الأول.', 'err'); return; }
+  localStorage.setItem(LS.token, v);
+  $('token').value = '';
+  renderTokenState();
+  clearMsg();
+  try{
+    const res = await api('/user');
+    const u = await res.json();
+    if(u.login && u.login.toLowerCase() !== owner.toLowerCase()){
+      owner = u.login;
+      localStorage.setItem(LS.owner, owner);
+      $('owner').value = owner;
+    }
+    showMsg('التوكن شغال ✓ (' + u.login + ')', 'ok');
+  }catch(e){
+    localStorage.removeItem(LS.token);
+    renderTokenState();
+    showMsg('التوكن مش مقبول: ' + e.message, 'err');
+  }
+}
+
+/* ---------- file ---------- */
+function setFile(f){
+  if(!f) return;
+  if(!/\.zip$/i.test(f.name)){ showMsg('الملف لازم يكون .zip', 'err'); return; }
+  file = f;
+  $('fname').textContent = f.name + ' — ' + (f.size/1048576).toFixed(1) + ' MB';
+  clearMsg();
+  renderTokenState();
+}
+
+/* ---------- build ---------- */
+async function putZip(buildId){
+  const path = '/repos/' + owner + '/' + repo + '/contents/project.zip';
+  let sha = null;
+  try{
+    const r = await api(path + '?ref=' + DIST_REF);
+    const j = await r.json();
+    sha = j.sha || null;
+  }catch(e){ if(e.status !== 404) throw e; }
+  const content = toBase64(await file.arrayBuffer());
+  const body = { message: 'upload ' + buildId, content, branch: DIST_REF };
+  if(sha) body.sha = sha;
+  await api(path, { method:'PUT', body: JSON.stringify(body) });
+}
+
+async function dispatch(buildId){
+  await api('/repos/' + owner + '/' + repo + '/actions/workflows/' + WORKFLOW + '/dispatches', {
+    method:'POST',
+    body: JSON.stringify({ ref: BUILD_REF, inputs: { build_id: buildId } })
+  });
+}
+
+async function findRun(buildId){
+  const r = await api('/repos/' + owner + '/' + repo + '/actions/runs?per_page=30');
+  const j = await r.json();
+  const runs = j.workflow_runs || [];
+  return runs.find(w => (w.display_title || '').trim() === 'build-' + buildId) || null;
+}
+
+async function downloadApk(buildId){
+  const path = '/repos/' + owner + '/' + repo + '/contents/' + APK_PATH +
+               '?ref=' + DIST_REF + '&t=' + Date.now();
+  const res = await api(path, { accept: 'application/vnd.github.raw' });
+  const blob = await res.blob();
+  return blob;
+}
+
+function offerDownload(blob, zipName){
+  const base = (zipName || 'app').replace(/\.zip$/i, '').replace(/[^\w\u0600-\u06FF.-]+/g, '-');
+  const url = URL.createObjectURL(blob);
+  const a = $('dlLink');
+  a.href = url;
+  a.download = base + '.apk';
+  $('dl').style.display = 'block';
+  $('dlSize').textContent = (blob.size/1048576).toFixed(1) + ' MB';
+}
+
+async function poll(buildId){
+  if(polling) return;
+  polling = true;
+  let run = null;
+  const started = Date.now();
+  try{
+    while(true){
+      if(Date.now() - started > 45*60*1000) throw new Error('البناء خد أكتر من ٤٥ دقيقة.');
+      run = await findRun(buildId);
+      if(run){
+        setStep('queue','done');
+        if(run.status === 'queued' || run.status === 'requested'){
+          setStep('build','active');
+        } else if(run.status === 'in_progress'){
+          setStep('build','active');
+        }
+        if(run.status === 'completed') break;
+      }
+      await new Promise(r => setTimeout(r, 6000));
+    }
+
+    if(run.conclusion !== 'success'){
+      setStep('build','fail');
+      showMsg('البناء فشل (' + run.conclusion + '). افتح الـrun تشوف اللوج: ' + run.html_url, 'err');
+      $('runLink').style.display = 'block';
+      $('runLink').innerHTML = '<a href="' + run.html_url + '" target="_blank" rel="noopener">صفحة البناء على GitHub ↗</a>';
+      return;
+    }
+
+    setStep('build','done');
+    setStep('publish','active');
+    const blob = await downloadApk(buildId);
+    setStep('publish','done');
+    offerDownload(blob, file ? file.name : 'app');
+    showMsg('خلص ✓ الـAPK جاهز تحت.', 'ok');
+    $('runLink').style.display = 'block';
+    $('runLink').innerHTML = '<a href="' + run.html_url + '" target="_blank" rel="noopener">تفاصيل البناء على GitHub ↗</a>';
+    localStorage.removeItem(LS.lastBuild);
+  }catch(e){
+    showMsg('حصلت مشكلة: ' + e.message, 'err');
+  }finally{
+    polling = false;
+    $('btnBuild').disabled = !(token() && file);
+    $('btnBuild').textContent = 'ابنِ الـAPK';
+  }
+}
+
+async function startBuild(){
+  if(!token() || !file) return;
+  $('btnBuild').disabled = true;
+  $('btnBuild').textContent = 'جاري البناء...';
+  $('statusCard').style.display = 'block';
+  $('dl').style.display = 'none';
+  $('runLink').style.display = 'none';
+  resetSteps();
+  clearMsg();
+
+  const buildId = newBuildId();
+  try{
+    setStep('upload','active');
+    showMsg('برفع المشروع على GitHub...', 'info');
+    await putZip(buildId);
+    setStep('upload','done');
+
+    setStep('queue','active');
+    showMsg('ببعت أمر البناء...', 'info');
+    await dispatch(buildId);
+    localStorage.setItem(LS.lastBuild, JSON.stringify({ id: buildId, at: Date.now(), zip: file.name }));
+
+    showMsg('البناء بدأ. سيب الصفحة مفتوحة، هتتحدث لوحدها.', 'info');
+    poll(buildId);
+  }catch(e){
+    const hint = e.status === 401 ? ' (التوكن غلط أو انتهى)' :
+                 e.status === 403 ? ' (التوكن مش عنده صلاحية repo)' :
+                 e.status === 404 ? ' (الريبو مش موجود أو الاسم غلط)' : '';
+    showMsg('فشل: ' + e.message + hint, 'err');
+    $('btnBuild').disabled = !(token() && file);
+    $('btnBuild').textContent = 'ابنِ الـAPK';
+  }
+}
+
+/* ---------- wiring ---------- */
+$('owner').value = owner;
+$('repo').value  = repo;
+
+$('btnSaveToken').addEventListener('click', saveToken);
+$('token').addEventListener('keydown', e => { if(e.key === 'Enter') saveToken(); });
+$('btnChangeToken').addEventListener('click', () => {
+  localStorage.removeItem(LS.token);
+  renderTokenState();
+  $('token').focus();
+});
+
+$('drop').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', e => setFile(e.target.files[0]));
+['dragenter','dragover'].forEach(ev => $('drop').addEventListener(ev, e => {
+  e.preventDefault(); $('drop').classList.add('over');
+}));
+['dragleave','drop'].forEach(ev => $('drop').addEventListener(ev, e => {
+  e.preventDefault(); $('drop').classList.remove('over');
+}));
+$('drop').addEventListener('drop', e => {
+  if(e.dataTransfer.files && e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]);
+});
+
+$('btnBuild').addEventListener('click', startBuild);
+
+$('owner').addEventListener('change', e => {
+  owner = e.target.value.trim() || DEFAULT_OWNER;
+  localStorage.setItem(LS.owner, owner);
+  renderTokenState();
+});
+$('repo').addEventListener('change', e => {
+  repo = e.target.value.trim() || DEFAULT_REPO;
+  localStorage.setItem(LS.repo, repo);
+  renderTokenState();
+});
+
+/* resume a build that was running when the page was reloaded */
+(function resume(){
+  try{
+    const last = JSON.parse(localStorage.getItem(LS.lastBuild) || 'null');
+    if(last && Date.now() - last.at < 60*60*1000){
+      $('statusCard').style.display = 'block';
+      setStep('upload','done');
+      showMsg('فيه بناء لسه شغال من قبل كده، بتابع حالته...', 'info');
+      $('btnBuild').disabled = true;
+      $('btnBuild').textContent = 'جاري البناء...';
+      poll(last.id);
+    }
+  }catch(e){}
+})();
+
+renderTokenState();
+</script>
+</body>
+</html>
