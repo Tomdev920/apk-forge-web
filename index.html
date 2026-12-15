@@ -1042,10 +1042,10 @@ function updateReadiness(){
 function updateStepper(){
   const active = builds.some(b => !isFinal(b));
   const anySuccess = builds.some(b => b.conclusion === 'success');
-  const nodes = [$('stepper').querySelector('[data-step="1"]'), $('stepper').querySelector('[data-step="2"]'), $('stepper').querySelector('[data-step="3"]')];
+  const nodes = [$('stepper').querySelector('[data-step="1"]'), $('stepper').querySelector('[data-step="2"]'), $('stepper').querySelector('[data-step="3"]')].filter(Boolean);
   nodes.forEach(n => { n.classList.remove('is-current', 'is-done'); n.querySelector('.dot').innerHTML = n.getAttribute('data-num'); });
   if(anySuccess){ nodes.forEach(n => { n.classList.add('is-done'); n.querySelector('.dot').innerHTML = CHECK_SVG; }); }
-  else if(active || builds.length){ nodes[0].classList.add('is-done'); nodes[0].querySelector('.dot').innerHTML = CHECK_SVG; nodes[1].classList.add('is-current'); }
+  else if((active || builds.length) && nodes[1]){ nodes[0].classList.add('is-done'); nodes[0].querySelector('.dot').innerHTML = CHECK_SVG; nodes[1].classList.add('is-current'); }
   else { nodes[0].classList.add('is-current'); }
 }
 
