@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://tomdev920.github.io/apk-forge-web/sitemap.xml
