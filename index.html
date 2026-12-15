@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>APK Builder — أداة بناء خاصة</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23A85B38%27 stroke-width=%271.75%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z%27/%3E%3Cpath d=%27m3.3 7 8.7 5 8.7-5%27/%3E%3Cpath d=%27M12 22V12%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -339,6 +340,27 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
   border-radius:var(--radius-sm);background:var(--color-bg-soft);font-size:14px;font-weight:600;cursor:pointer}
 .perm input{width:18px;height:18px;accent-color:var(--color-accent);flex:none}
 .perm:has(input:checked){border-color:var(--color-accent);background:var(--color-accent-soft)}
+.queue-line{margin:var(--space-2) 0 0;font-size:12px;line-height:20px;color:var(--color-text-secondary)}
+.log-block{margin-block-start:var(--space-4);border:1px solid var(--color-border);border-radius:var(--radius-sm);background:var(--color-surface);overflow:hidden}
+.log-block>summary{cursor:pointer;padding:10px var(--space-3);font-size:13px;font-weight:600;color:var(--color-text-secondary);
+  list-style:none;display:flex;align-items:center;gap:8px}
+.log-block>summary::-webkit-details-marker{display:none}
+.log-block>summary::before{content:"\25BE";font-size:10px;color:var(--color-text-muted);display:inline-block;transition:transform 160ms var(--ease)}
+.log-block:not([open])>summary::before{transform:rotate(-90deg)}
+.log-pre{margin:0;padding:var(--space-3);border-block-start:1px solid var(--color-border);background:var(--color-surface-sunken);
+  font-family:var(--font-mono);font-size:12px;line-height:18px;color:var(--color-text);white-space:pre-wrap;word-break:break-word;
+  max-height:320px;overflow:auto;direction:ltr;text-align:left}
+.log-foot{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);padding:10px var(--space-3);
+  border-block-start:1px solid var(--color-border);flex-wrap:wrap}
+.log-note{font-size:12px;line-height:20px;color:var(--color-text-muted);margin:0;padding:10px var(--space-3)}
+.log-note.inline{padding:0}
+.err-known{margin:0;padding:10px var(--space-3);border-block-start:1px solid var(--color-border);font-size:13px;line-height:22px;color:var(--color-text)}
+.err-raw{margin:0;padding:10px var(--space-3);border-block-start:1px solid var(--color-border);background:var(--color-error-bg);
+  font-family:var(--font-mono);font-size:12px;line-height:18px;direction:ltr;text-align:left;white-space:pre-wrap;word-break:break-word;color:var(--color-text)}
+.err-label{display:block;font-family:var(--font-body);direction:rtl;text-align:right;font-size:12px;line-height:20px;color:var(--color-error);margin-block-end:6px;font-weight:600}
+.bi-error-raw{margin-block-start:var(--space-2);padding:10px var(--space-3);border:1px solid var(--color-border);border-radius:var(--radius-sm);
+  background:var(--color-error-bg);font-family:var(--font-mono);font-size:12px;line-height:18px;direction:ltr;text-align:left;
+  white-space:pre-wrap;word-break:break-word;color:var(--color-text)}
 
 </style>
 </head>
@@ -459,6 +481,7 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 3 14 9-14 9V3z"/></svg>
         <span id="btnBuildText">ابدأ البناء</span>
       </button>
+      <p class="queue-line" id="queueLine" hidden></p>
 
       <details class="advanced">
         <summary>
@@ -620,6 +643,7 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 3 14 9-14 9V3z"/></svg>
         <span id="wvBuildText">ابني الـAPK</span>
       </button>
+      <p class="queue-line" id="wvQueueLine" hidden></p>
     </section>
 
     <section class="card list-card" aria-labelledby="wvListTitle">
@@ -1058,6 +1082,203 @@ function failureText(b){
   if(b.conclusion === 'failure') return 'فشل بناء تطبيق Flutter. راجع سجل البناء لمعرفة الخطأ.';
   return '';
 }
+/* ---------- سطر الطابور ---------- */
+function renderQueueLine(){
+  const el = $('queueLine');
+  if(!el) return;
+  const active = builds.filter(function(b){ return !isFinal(b); }).sort(function(a,b){ return (a.createdAt||0) - (b.createdAt||0); });
+  if(!active.length){ el.hidden = true; el.textContent = ''; return; }
+  const cur = active[0];
+  let stepName = 'في الانتظار';
+  if(cur.status === 'in_progress' && cur.steps){
+    const i = cur.steps.findIndex(function(s){ return s === 'active'; });
+    if(i >= 0 && STEP_LABELS[i]) stepName = STEP_LABELS[i];
+  }
+  const started = cur.startedAt || cur.createdAt || Date.now();
+  const mins = Math.max(0, Math.round((Date.now() - started) / 60000));
+  let txt = 'شغّال الآن: بناء رقم ' + ar(cur.buildNumber) + ' — ' + stepName + ' — منذ ' + fmtDur(mins * 60);
+  if(active.length > 1) txt += ' · في الانتظار بعده: ' + ar(active.length - 1);
+  el.textContent = txt;
+  el.hidden = false;
+}
+function wvRenderQueueLine(){
+  const el = $('wvQueueLine');
+  if(!el) return;
+  const active = wvBuilds.filter(function(b){ return b.status !== 'completed'; }).sort(function(a,b){ return (a.createdAt||0) - (b.createdAt||0); });
+  if(!active.length){ el.hidden = true; el.textContent = ''; return; }
+  const cur = active[0];
+  const stepName = cur.status === 'in_progress' ? WV_STEPS[1] : WV_STEPS[0];
+  const started = cur.startedAt || cur.createdAt || Date.now();
+  const mins = Math.max(0, Math.round((Date.now() - started) / 60000));
+  let txt = 'شغّال الآن: تغليف رقم ' + ar(cur.n) + ' — ' + stepName + ' — منذ ' + fmtDur(mins * 60);
+  if(active.length > 1) txt += ' · في الانتظار بعده: ' + ar(active.length - 1);
+  el.textContent = txt;
+  el.hidden = false;
+}
+
+/* ---------- سجل البناء ---------- */
+/* خريطة الأخطاء المعروفة: كل مدخل تعبير + جملة عربية واحدة. زوّد عليها بسهولة. */
+const KNOWN_ERRORS = {
+  version_solving: {re:/version solving failed/i,
+    ar:'تعارض في إصدارات الحزم: حزمة في المشروع عايزة نسخة Dart غير اللي البناء بيستخدمها.'},
+  sdk_constraint: {re:/requires SDK version|current Dart SDK version is/i,
+    ar:'المشروع محتاج نسخة Dart مختلفة عن النسخة اللي بيبني بيها.'},
+  undefined_symbol: {re:/isn't defined|is not defined|is not a type|method not found|undefined name/i,
+    ar:'كود المشروع فيه اسم أو دالة مش موجودة في نسخة Flutter اللي بيبني بيها.'},
+  gradle_failed: {re:/Gradle task assembleRelease failed|Execution failed for task ':app:/i,
+    ar:'فشل Gradle في تجهيز نسخة الأندرويد.'},
+  gradle_deps: {re:/Could not determine the dependencies|Could not resolve all (files|dependencies)/i,
+    ar:'Gradle مش عارف يحمّل مكتبات الأندرويد المطلوبة.'},
+  compile_flutter: {re:/compileFlutterBuildRelease/i,
+    ar:'فشل تحويل كود Dart لنسخة الأندرويد.'},
+  no_pubspec: {re:/No pubspec\.yaml|pubspec\.yaml (not found|is missing)/i,
+    ar:'ملف pubspec.yaml مش موجود في جذر المشروع المضغوط.'},
+  android_sdk: {re:/Failed to find (the )?Android SDK|sdkmanager|Android SDK (not found|is missing)/i,
+    ar:'البناء مش لاقي Android SDK على جهاز البناء.'},
+  java_version: {re:/Unsupported class file major version|Unsupported Java|invalid source release/i,
+    ar:'نسخة Java مش متوافقة مع نسخة Gradle اللي في المشروع.'},
+  min_sdk: {re:/uses-sdk:minSdkVersion|minSdkVersion \d+ cannot be smaller/i,
+    ar:'المشروع بيطلب أقل إصدار أندرويد أقل من اللي المكتبات بتسمح بيه.'},
+  android_x: {re:/This project uses AndroidX|android\.useAndroidX|support library/i,
+    ar:'المشروع قديم وبيستخدم مكتبات Android Support بدل AndroidX.'},
+  out_of_memory: {re:/OutOfMemoryError|Java heap space|Metaspace/i,
+    ar:'الذاكرة خلصت على جهاز البناء أثناء التجميع.'},
+  duplicate_class: {re:/Duplicate class|Duplicate resources/i,
+    ar:'فيه تعارض بين مكتبتين بيضيفوا نفس الملف.'},
+  pub_resolve: {re:/Because .* depends on|doesn't exist|dependency_overrides/i,
+    ar:'فيه حزمة في المشروع مش موجودة أو تعارض بين إصدارين.'},
+  timeout: {re:/timed out|Timeout waiting|took longer than/i,
+    ar:'البناء أخد وقت أطول من المهلة المحددة.'},
+  network: {re:/Connection (refused|reset)|Could not connect|Temporary failure in name resolution|Failed to fetch/i,
+    ar:'فيه مشكلة اتصال بالشبكة أثناء البناء.'},
+  licenses: {re:/licen[cs]es? (have )?not been accepted|You have not accepted the license/i,
+    ar:'تراخيص Android SDK مش متقبولة على جهاز البناء.'}
+};
+function logHeaderInfo(txt){
+  const out = {status:'', step:''};
+  String(txt || '').split('\n').slice(0, 6).forEach(function(line){
+    const m1 = line.match(/^#\s*status\s+(.+)$/i); if(m1) out.status = m1[1].trim();
+    const m2 = line.match(/^#\s*step\s+(.+)$/i); if(m2) out.step = m2[1].trim();
+  });
+  return out;
+}
+function logBodyText(txt){
+  return String(txt || '').split('\n')
+    .filter(function(l){ return !/^#\s*(build|status|step)\s/i.test(l); })
+    .join('\n').replace(/^\n+/,'').replace(/\s+$/,'');
+}
+function classifyLog(txt){
+  const body = logBodyText(txt);
+  const keys = Object.keys(KNOWN_ERRORS);
+  for(const k of keys){
+    if(KNOWN_ERRORS[k].re.test(body)) return {known:true, ar:KNOWN_ERRORS[k].ar};
+  }
+  const lines = body.split('\n').map(function(l){ return l.replace(/\s+$/,''); }).filter(Boolean);
+  const hits = lines.filter(function(l){ return /error|failed|failure|exception|not found|cannot|unable|undefined/i.test(l); });
+  const raw = (hits.length ? hits.slice(-4) : lines.slice(-3)).join('\n');
+  return {known:false, raw: raw || 'لم يصل نص الخطأ.'};
+}
+async function fetchDistText(path){
+  const res = await api('/repos/' + owner + '/' + repo + '/contents/' + path + '?ref=' + DIST_REF + '&t=' + Date.now(), {accept:'application/vnd.github.raw'});
+  return await res.text();
+}
+const logCache = new Map();
+const logPending = new Set();
+function isFailed(b){ return b.conclusion === 'failure' || b.conclusion === 'timed_out'; }
+async function preloadLogs(){
+  const need = builds.filter(function(b){
+    return b.conclusion && b.conclusion !== 'success' && !logCache.has(b.id) && !logPending.has(b.id);
+  });
+  if(!need.length) return;
+  for(const b of need){
+    logPending.add(b.id);
+    try{
+      const txt = await fetchDistText('upload/' + encodeURIComponent(b.id) + '.log');
+      logCache.set(b.id, {txt: txt});
+    }catch(e){
+      logCache.set(b.id, {missing: true});
+    }finally{
+      logPending.delete(b.id);
+    }
+  }
+  renderList();
+}
+function errorBlockFor(b){
+  const info = logCache.get(b.id);
+  if(info && info.txt){
+    const c = classifyLog(info.txt);
+    if(c.known) return '<p class="bi-error">' + esc(c.ar) + '</p>';
+    return '<div class="bi-error-raw"><span class="err-label">خطأ جديد مش في قائمة الأخطاء المعروفة — ابعت السطر ده على:</span>' + esc(c.raw) + '</div>';
+  }
+  const generic = failureText(b);
+  return generic ? '<p class="bi-error">' + esc(generic) + '</p>' : '';
+}
+function logBlockFor(b){
+  if(!isFinal(b)) return '';
+  return '<details class="log-block" data-id="' + b.id + '" data-loaded="0"' + (isFailed(b) ? ' open' : '') + '>' +
+    '<summary>سجل البناء</summary>' +
+    '<div class="log-body"><p class="log-note">افتح السجل لعرض آخر ٣٠٠ سطر.</p></div></details>';
+}
+async function loadLogInto(det){
+  const id = det.getAttribute('data-id');
+  const body = det.querySelector('.log-body');
+  det.setAttribute('data-loaded','1');
+  body.innerHTML = '<p class="log-note">جارٍ تحميل السجل…</p>';
+  try{
+    let info = logCache.get(id);
+    if(!info || (!info.txt && !info.missing)){
+      try{ info = {txt: await fetchDistText('upload/' + encodeURIComponent(id) + '.log')}; }
+      catch(e){ info = {missing:true}; }
+      logCache.set(id, info);
+    }
+    if(info.missing){
+      body.innerHTML = '<p class="log-note">مفيش سجل محفوظ للبناء ده. السجل الكامل موجود على GitHub من زر «عرض السجل في GitHub».</p>';
+      det.setAttribute('data-loaded','0');
+      return;
+    }
+    const head = logHeaderInfo(info.txt);
+    const cls = classifyLog(info.txt);
+    const card = det.closest('.build-item');
+    const cardErr = card ? card.querySelector('.bi-error, .bi-error-raw') : null;
+    const cardText = cardErr ? cardErr.textContent : '';
+    let errHtml = '';
+    if(cls.known){
+      if(cardText.indexOf(cls.ar) < 0) errHtml = '<p class="err-known">' + esc(cls.ar) + '</p>';
+    } else if(cardText.indexOf(cls.raw) < 0){
+      errHtml = '<div class="err-raw"><span class="err-label">خطأ جديد مش في قائمة الأخطاء المعروفة — ابعت السطر ده على:</span>' + esc(cls.raw) + '</div>';
+    }
+    const stepHtml = head.step && head.step !== '-' ? '<p class="log-note inline">توقف عند خطوة: ' + esc(head.step) + '</p>' : '';
+    body.innerHTML = errHtml +
+      '<pre class="log-pre">' + esc(logBodyText(info.txt)) + '</pre>' +
+      '<div class="log-foot">' + (stepHtml || '<span class="log-note inline">آخر ٣٠٠ سطر من سجل البناء</span>') +
+      '<button type="button" class="btn-link" data-act="logfull" data-id="' + esc(id) + '">تحميل السجل الكامل (txt)</button></div>';
+    const btn = body.querySelector('[data-act="logfull"]');
+    if(btn) btn.addEventListener('click', function(){ downloadFullLog(id, btn); });
+  }catch(e){
+    body.innerHTML = '<p class="log-note">تعذّر تحميل السجل. جرّب تاني بعد لحظات.</p>';
+    det.setAttribute('data-loaded','0');
+  }
+}
+async function downloadFullLog(id, btn){
+  const old = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>جارٍ التجهيز…</span>';
+  try{
+    const txt = await fetchDistText('upload/' + encodeURIComponent(id) + '-full.log');
+    const blob = new Blob([txt], {type:'text/plain;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'build-' + id + '-log.txt';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+    showToast('بدأ تحميل السجل الكامل.', 'success');
+  }catch(e){
+    showToast('تعذّر تحميل السجل الكامل. جرّب تاني بعد لحظات.', 'error');
+  }finally{
+    btn.disabled = false;
+    btn.innerHTML = old;
+  }
+}
 function stepState(b, i){
   if(b.status === 'queued') return i === 0 ? 'active' : 'pending';
   if(b.status === 'in_progress'){
@@ -1099,7 +1320,7 @@ function renderItem(b){
     actions += '<button type="button" class="btn btn-secondary" data-act="rebuild" data-id="' + b.id + '">إعادة البناء</button>';
   }
   if(b.htmlUrl) actions += '<a class="link-ext" href="' + esc(b.htmlUrl) + '" target="_blank" rel="noopener noreferrer">' + svg(ICON.ext, 16) + '<span>عرض السجل في GitHub</span><span class="sr-only"> (يفتح GitHub في علامة تبويب جديدة)</span></a>';
-  const err = failureText(b);
+  const err = errorBlockFor(b);
   return '<li class="build-item" data-id="' + b.id + '">' +
     '<div class="bi-head"><h3 class="bi-title">' + esc(b.projectName) + '</h3>' +
     '<span class="badge ' + badge.cls + '">' + badge.icon + '<span>' + badge.text + '</span></span></div>' +
@@ -1107,7 +1328,8 @@ function renderItem(b){
     (b.status === 'in_progress' || b.conclusion === 'success' || b.conclusion === 'failure' || b.conclusion === 'timed_out'
       ? '<div class="progress ' + progCls + '" role="progressbar" aria-label="تقدم البناء"><div class="bar"></div></div>' : '') +
     renderSteps(b) +
-    (err ? '<p class="bi-error">' + esc(err) + '</p>' : '') +
+    err +
+    logBlockFor(b) +
     '<div class="bi-actions">' + actions + '</div></li>';
 }
 function countText(n){
@@ -1121,6 +1343,11 @@ function renderList(){
   const list = $('buildList');
   const visible = showAll ? builds : builds.slice(0, MAX_VISIBLE);
   list.innerHTML = visible.map(renderItem).join('');
+  renderQueueLine();
+  list.querySelectorAll('details.log-block').forEach(function(det){
+    det.addEventListener('toggle', function(){ if(det.open && det.getAttribute('data-loaded') !== '1') loadLogInto(det); });
+    if(det.open && det.getAttribute('data-loaded') !== '1') loadLogInto(det);
+  });
   $('buildCount').textContent = countText(builds.length);
   $('listEmpty').hidden = builds.length > 0 || listFailed;
   $('listError').hidden = !(listFailed && builds.length === 0);
@@ -1233,6 +1460,7 @@ async function refreshBuilds(manual){
     if(manual){ btn.disabled = false; btn.textContent = old; }
     saveBuilds();
     renderList();
+    preloadLogs();
   }
 }
 function schedulePoll(delay){
@@ -1747,6 +1975,7 @@ function wvRenderItem(b){
 }
 function wvRenderList(){
   $('wvList').innerHTML = wvBuilds.map(wvRenderItem).join('');
+  wvRenderQueueLine();
   $('wvEmpty').hidden = wvBuilds.length > 0;
   $('wvCount').textContent = wvBuilds.length ? countText(wvBuilds.length) : '';
 }
@@ -1979,6 +2208,8 @@ function tick(){
     el.textContent = 'المدة ' + fmtDur(secs);
   });
   if(lastUpdateAt) $('lastUpdate').textContent = 'آخر تحديث ' + relTime(lastUpdateAt);
+  renderQueueLine();
+  wvRenderQueueLine();
 }
 (function init(){
   $('ownerInput').value = owner;
@@ -1992,6 +2223,7 @@ function tick(){
   renderFile();
   updateReadiness();
   renderList();
+  preloadLogs();
   if(builds.length){
     $('listSkeleton').hidden = false;
     $('listLoadingText').hidden = false;
