@@ -1128,18 +1128,27 @@ async function downloadBuild(b, btn){
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner" aria-hidden="true"></span><span>جارٍ تجهيز التحميل…</span>';
   try{
-    const stRes = await api('/repos/' + owner + '/' + repo + '/contents/status.json?ref=' + DIST_REF + '&t=' + Date.now(), {accept: 'application/vnd.github.raw'});
-    let st = null;
-    try{ st = JSON.parse(await stRes.text()); }catch(e){}
-    if(!st || st.build_id !== b.id){
+    let res = null;
+    const own = '/repos/' + owner + '/' + repo + '/contents/upload/' + encodeURIComponent(b.id) + '.apk?ref=' + DIST_REF + '&t=' + Date.now();
+    try{
+      res = await api(own, {accept: 'application/vnd.github.raw'});
+    }catch(e){
+      if(!(e && e.kind === 'missing')) throw e;
+      const stRes = await api('/repos/' + owner + '/' + repo + '/contents/status.json?ref=' + DIST_REF + '&t=' + Date.now(), {accept: 'application/vnd.github.raw'});
+      let st = null;
+      try{ st = JSON.parse(await stRes.text()); }catch(e2){}
+      if(st && st.build_id === b.id){
+        res = await api('/repos/' + owner + '/' + repo + '/contents/' + APK_PATH + '?ref=' + DIST_REF + '&t=' + Date.now(), {accept: 'application/vnd.github.raw'});
+      }
+    }
+    if(!res){
       b.expired = true;
       saveBuilds(); renderList();
       showToast('انتهت صلاحية ملف APK لهذه العملية. أعد البناء للحصول على ملف جديد.', 'error');
       return;
     }
-    const res = await api('/repos/' + owner + '/' + repo + '/contents/' + APK_PATH + '?ref=' + DIST_REF + '&t=' + Date.now(), {accept: 'application/vnd.github.raw'});
     const blob = await res.blob();
-    if(st && st.bytes) b.apkSize = st.bytes;
+    b.apkSize = blob.size;
     const name = (b.projectName || 'app').replace(/[^\w\u0600-\u06FF.-]+/g, '-') + '.apk';
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
