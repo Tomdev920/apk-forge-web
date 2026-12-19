@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="index, follow, max-image-preview:large">
 <title>APK Builder — حوّل مشروع Flutter أو صفحة HTML إلى APK</title>
 <meta name="description" content="أداة مجانية تحوّل مشروع Flutter أو صفحة HTML/لينك إلى ملف APK جاهز للتثبيت: ارفع المشروع، والبناء بيتم على GitHub Actions، وتنزّل الـAPK من نفس الصفحة. Free online tool that turns a Flutter project or a web page into an installable Android APK, with builds running on GitHub Actions.">
 <meta name="keywords" content="APK builder, Flutter APK, بناء APK, تحويل Flutter إلى APK, Android APK online, Flutter build APK, GitHub Actions APK, أداة بناء APK">
+<meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://tomdev920.github.io/apk-forge-web/">
 <meta name="google-site-verification" content="XURzh_gyPmKUso3ZXDbGSJMSWA9FWOb7hQKvKdHwFEU">
 <meta property="og:type" content="website">
@@ -339,6 +339,17 @@ body{
 .btn-danger:hover:not(:disabled){background:#8A342C}
 .btn-danger:disabled{background:var(--color-disabled-bg);color:var(--color-disabled-text)}
 
+/* ---------- visitor copy + token guide ---------- */
+.tenant-card{margin-block-start:var(--space-10)}
+.tenant-status{font-size:13px;line-height:22px;color:var(--color-text-secondary);margin:0 0 var(--space-3)}
+.privacy-note{margin:0 0 var(--space-4);padding:12px 16px;border-radius:14px;background:#F3F6F1;color:#3E4A3A;font-size:13px;line-height:22px;border:1px solid #DDE5D8}
+.guide-card{margin-block-start:var(--space-6)}
+.guide-cta{display:inline-block;margin:0 0 var(--space-3);text-decoration:none}
+.guide-steps{margin:0;padding-inline-start:20px;font-size:13px;line-height:24px;color:var(--color-text-secondary)}
+.guide-fig{margin:var(--space-3) 0 0}
+.guide-fig img{display:block;width:100%;max-width:760px;height:auto;border:1px solid var(--color-border);border-radius:var(--radius-sm);background:#FFFFFF}
+.guide-fig figcaption{font-size:12px;line-height:20px;color:var(--color-text-muted);margin-block-start:6px}
+
 /* ---------- developer ---------- */
 .dev-card{margin-block-start:var(--space-10)}
 .dev{display:flex;gap:var(--space-6);align-items:flex-start}
@@ -459,6 +470,14 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
   </section>
 
   <div id="panelFlutter" role="tabpanel" aria-labelledby="tabFlutter">
+    <section class="card tenant-card" id="tenantCard" aria-labelledby="tenantTitle">
+      <div class="card-head">
+        <h2 id="tenantTitle">نسختك من مستودع البناء</h2>
+        <p>الصفحة دي بتشتغل على نسخة من مستودع البناء في حساب GitHub بتاعك. التوكن بتاعك بيفضل في المتصفح وبيتبعت لـ GitHub بس، ومش بيتكتب في أي مستودع.</p>
+      </div>
+      <p class="tenant-status" id="tenantStatus">لسه ما اتجهّزتش نسختك. اضغط الزر، وهنعمل نسخة من مستودع البناء في حسابك.</p>
+      <button type="button" class="btn btn-primary" id="btnTenant">أنشئ نسختي</button>
+    </section>
   <div class="grid">
     <section class="card build-card" aria-labelledby="newBuildTitle">
       <div class="card-head">
@@ -591,6 +610,39 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
       <p class="sr-only" id="liveRegion" aria-live="polite"></p>
     </section>
   </div>
+
+    <section class="card guide-card" id="guideCard" aria-labelledby="guideTitle">
+      <div class="card-head">
+        <h2 id="guideTitle">محتاج توكن؟ الخطوات كاملة</h2>
+        <p>الصفحة بتحتاج توكن من حسابك على GitHub مرة واحدة بس، وبيتحفظ في المتصفح.</p>
+      </div>
+      <div class="privacy-note" role="note">
+        <strong>الخصوصية.</strong> ملف المشروع والـAPK بيتخزّنوا في حساب GitHub بتاعك، في مستودع <strong>خاص</strong> اسمه <strong>apk-forge-build</strong> بيعمله الموقع في حسابك. محدش تاني يقدر يوصله. عايز تمسحهم؟ امسح المستودع ده من إعدادات حسابك: Settings ثم Danger zone ثم Delete this repository، وبكده يتمسح كل حاجة فيه.
+      </div>
+      <a class="btn btn-primary guide-cta" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">افتح صفحة إنشاء التوكن في GitHub</a>
+      <ol class="guide-steps">
+        <li><strong>Token name:</strong> أي اسم، مثلاً <code>apk-builder</code>.</li>
+        <li><strong>Expiration:</strong> مدة قصيرة، مثلاً 30 يوم.</li>
+        <li><strong>Resource owner:</strong> حسابك الشخصي.</li>
+        <li><strong>Repository access:</strong> اختار <code>All repositories</code>.</li>
+        <li><strong>Permissions</strong> ثم Repository permissions: فعّل <code>Administration</code> و<code>Contents</code> و<code>Actions</code> كلهم على <code>Read and write</code>.</li>
+        <li>سيب أي صلاحية تانية زي ما هي، وبلاش تلمس Account permissions.</li>
+        <li>اضغط <strong>Generate token</strong>، انسخ التوكن (بيظهر مرة واحدة)، والصقه في خانة GitHub Token.</li>
+      </ol>
+      <figure class="guide-fig">
+        <img src="guide/step1.png" alt="صفحة إنشاء توكن جديد في GitHub: خانة الاسم، صاحب الصلاحية، ومدة الصلاحية" loading="lazy" width="800" height="580">
+        <figcaption>١. اكتب اسم للتوكن، وصاحب الصلاحية هو حسابك، والمدة ٣٠ يوم.</figcaption>
+      </figure>
+      <figure class="guide-fig">
+        <img src="guide/step2.png" alt="نفس الصفحة: All repositories مختار، والصلاحيات Administration وContents وActions كلها Read and write" loading="lazy" width="800" height="630">
+        <figcaption>٢. اختار All repositories، وخلي Administration وContents وActions على Read and write.</figcaption>
+      </figure>
+      <figure class="guide-fig">
+        <img src="guide/step3.png" alt="صفحة التوكن بعد الإنشاء مع تنبيه إنسخ التوكن الآن، وقيمة التوكن مخفية" loading="lazy" width="800" height="205">
+        <figcaption>٣. التوكن بيظهر مرة واحدة بس. انسخه على طول والصقه في خانة GitHub Token.</figcaption>
+      </figure>
+      <p class="help">الصور من صفحات GitHub الحقيقية، وأي حاجة شخصية فيها متشالة. لمسح كل حاجة بعدين: امسح مستودع <code>apk-forge-build</code> من إعدادات حسابك (Settings ثم Danger zone ثم Delete this repository)، وامسح التوكن من نفس صفحة التوكنات.</p>
+    </section>
   </div>
 
   <div class="grid" id="panelWeb" role="tabpanel" aria-labelledby="tabWeb" hidden>
@@ -786,7 +838,10 @@ footer{margin-block-start:var(--space-12);font-size:13px;line-height:22px;color:
 const WHATSAPP_NUMBER = '';
 const MAX_ZIP_SIZE_MB = 100;
 const DEFAULT_OWNER = 'Tomdev920';
-const DEFAULT_REPO = 'apk-forge';
+const DEFAULT_REPO = 'apk-forge-build';
+const TEMPLATE_OWNER = 'Tomdev920';
+const TEMPLATE_REPO = 'apk-forge-tenant-template';
+const TENANT_REPO = 'apk-forge-build';
 const BUILD_REF = 'main';
 const DIST_REF = 'dist';
 const WORKFLOW = 'build.yml';
@@ -896,10 +951,96 @@ function errorText(err, ctx){
   if(k === 'rate') return 'تم تجاوز حد طلبات GitHub مؤقتًا. انتظر قليلًا ثم حاول مرة أخرى.';
   if(k === 'auth') return 'التوكن غير صالح أو انتهت صلاحيته. أنشئ توكنًا جديدًا ثم حاول مرة أخرى.';
   if(k === 'forbidden') return 'لا يملك هذا التوكن الصلاحيات اللازمة لتشغيل البناء. راجع صلاحياته ثم حاول مرة أخرى.';
+  if(ctx === 'tenant') return 'تعذّر تجهيز نسختك من مستودع البناء في حسابك. راجع صلاحيات التوكن (Administration وContents وActions على Read and write) ثم حاول مرة أخرى.';
   if(k === 'missing') return ctx === 'workflow'
     ? 'لم نعثر على Workflow البناء في GitHub. تأكد من إعدادات المشروع ثم حاول مرة أخرى.'
     : 'تعذّر العثور على المستودع أو الملف المطلوب على GitHub. راجع الإعدادات المتقدمة.';
   return 'تعذّر بدء البناء. لم تُنشأ عملية جديدة، ويمكنك المحاولة مرة أخرى.';
+}
+
+/* ============ نسخة الزائر ============ */
+let tenantReady = false;
+let tenantInfo = null;
+function setTenantStatus(msg){ const el = $('tenantStatus'); if(el) el.textContent = msg; }
+function renderTenant(){
+  const card = $('tenantCard');
+  if(!card) return;
+  const ok = !!(tenantInfo && tenantReady);
+  const status = $('tenantStatus');
+  if(status){
+    status.innerHTML = ok
+      ? 'نسختك جاهزة على حساب <strong>' + esc(tenantInfo.login) + '</strong> باسم <strong>' + esc(tenantInfo.repo) + '</strong>. كل بناء بيتشغّل هناك، وعداد الدقائق على حسابك.'
+      : 'لسه ما اتجهّزتش نسختك. اضغط الزر، وهنعمل نسخة من مستودع البناء في حسابك.';
+  }
+  const btn = $('btnTenant');
+  if(btn){ btn.textContent = ok ? 'تحديث النسخة' : 'أنشئ نسختي'; btn.hidden = ok; }
+}
+async function ensureTenant(force){
+  if(tenantReady && !force && tenantInfo) return tenantInfo;
+  const userRes = await api('/user');
+  const u = await userRes.json();
+  const login = u.login;
+  owner = login;
+  repo = TENANT_REPO;
+  localStorage.setItem(LS.owner, owner);
+  localStorage.setItem(LS.repo, repo);
+  $('ownerInput').value = owner;
+  $('repoInput').value = repo;
+  const base = '/repos/' + login + '/' + TENANT_REPO;
+  let exists = true;
+  try{ await api(base); }
+  catch(e){ if(e.kind === 'missing'){ exists = false; } else { throw e; } }
+  if(!exists){
+    setTenantStatus('بنعمل نسختك من مستودع البناء في حسابك…');
+    await api('/repos/' + TEMPLATE_OWNER + '/' + TEMPLATE_REPO + '/generate', {
+      method: 'POST',
+      body: JSON.stringify({owner: login, name: TENANT_REPO, private: true, description: 'نسختك من مستودع بناء APK'})
+    });
+    for(let i = 0; i < 20 && !exists; i++){
+      await new Promise(r => setTimeout(r, 1500));
+      try{ await api(base); exists = true; }catch(e){}
+    }
+    if(!exists) throw new Error('tenant-slow');
+  }
+  for(const br of [DIST_REF, WV_BRANCH]){
+    let brReady = false;
+    for(let attempt = 0; attempt < 6 && !brReady; attempt++){
+      try{ await api(base + '/git/ref/heads/' + br); brReady = true; }
+      catch(e){
+        if(e.kind !== 'missing') throw e;
+        try{
+          const mainRes = await api(base + '/git/ref/heads/' + BUILD_REF);
+          const m = await mainRes.json();
+          await api(base + '/git/refs', {method: 'POST', body: JSON.stringify({ref: 'refs/heads/' + br, sha: m.object.sha})});
+          brReady = true;
+        }catch(e2){
+          await new Promise(r => setTimeout(r, 2000));
+        }
+      }
+    }
+    if(!brReady) throw new Error('tenant-slow');
+  }
+  tenantReady = true;
+  tenantInfo = {login: login, repo: TENANT_REPO};
+  renderTenant();
+  return tenantInfo;
+}
+async function setupTenant(){
+  const btn = $('btnTenant');
+  if(!btn) return;
+  const old = btn.textContent;
+  btn.disabled = true; btn.textContent = 'جارٍ التجهيز…';
+  try{
+    await ensureTenant(true);
+    renderTenant();
+    showToast('تم تجهيز نسختك. ارفع المشروع وابدأ البناء.', 'success');
+  }catch(e){
+    setTenantStatus(e && e.message === 'tenant-slow'
+      ? 'GitHub اتأخر في إنشاء النسخة. استنى لحظة واضغط تاني.'
+      : errorText(e, 'tenant'));
+  }finally{
+    btn.disabled = false; btn.textContent = old;
+  }
 }
 
 /* ============ فحص ملف ZIP ============ */
@@ -1120,6 +1261,7 @@ async function saveToken(){
     }
     renderToken();
     showToast('تم حفظ التوكن على هذا الجهاز.', 'success');
+    ensureTenant().catch(function(){});
   }catch(e){
     setTokenError(e.kind === 'network'
       ? 'تعذّر الاتصال بـ GitHub للتحقق من التوكن. تحقق من اتصالك ثم حاول مرة أخرى.'
@@ -1795,6 +1937,17 @@ async function startBuild(){
   if(!file){ showToast('اختر ملف ZIP أولًا.', 'error'); $('dropzone').focus(); return; }
   if(!token()){ showToast('احفظ GitHub Token أولًا.', 'error'); $('tokenInput').focus(); return; }
   startingBuild = true;
+  $('btnBuildText').textContent = 'جارٍ تجهيز نسختك…';
+  try{ await ensureTenant(); }
+  catch(e){
+    startingBuild = false;
+    $('btnBuildText').textContent = 'ابدأ البناء';
+    updateReadiness();
+    showToast(e && e.message === 'tenant-slow'
+      ? 'GitHub اتأخر في إنشاء نسختك. استنى لحظة واضغط تاني.'
+      : errorText(e, 'tenant'), 'error');
+    return;
+  }
   $('btnBuildText').textContent = 'جارٍ بدء البناء…';
   updateReadiness();
   favSuccessAcked = true;
@@ -1966,6 +2119,7 @@ $('btnDeleteToken').addEventListener('click', () => {
   });
 });
 $('btnBuild').addEventListener('click', startBuild);
+if($('btnTenant')) $('btnTenant').addEventListener('click', setupTenant);
 $('btnRefresh').addEventListener('click', () => refreshBuilds(true));
 $('btnRetry').addEventListener('click', () => { listFailed = false; renderList(); refreshBuilds(true); });
 $('btnMore').addEventListener('click', () => { showAll = true; renderList(); });
@@ -2442,6 +2596,14 @@ async function wvStart(){
     completedAt: null, durationSeconds: null, runId: null, apkSize: null, htmlUrl: null, errorMessage: null
   };
   try{
+    $('wvBuildText').textContent = 'جارٍ تجهيز نسختك…';
+    try{ await ensureTenant(); }
+    catch(e){
+      showToast(e && e.message === 'tenant-slow'
+        ? 'GitHub اتأخر في تجهيز نسختك. استنى لحظة واضغط تاني.'
+        : errorText(e, 'tenant'), 'error');
+      return;
+    }
     if(kind !== 'url') await wvUpload(id, kind, selectedFile, target);
     if(selectedIcon) await wvUpload(id, 'png', selectedIcon, target, {label: 'جارٍ رفع الأيقونة'});
     progressPhase('wvUpload', 'جارٍ تشغيل البناء');
@@ -2589,6 +2751,8 @@ function tick(){
   const storedSeq = +(localStorage.getItem(LS.seq) || 0) || 0;
   seq = Math.max(storedSeq, builds.reduce((m, b) => Math.max(m, b.buildNumber || 0), 0));
   renderDevLinks();
+  renderTenant();
+  if(token()) ensureTenant().catch(function(){});
   renderToken();
   renderFile();
   updateReadiness();
